@@ -360,10 +360,7 @@ const Account = () => {
     };
 
     return (
-        <Section
-            id="account"
-            className="relative min-h-screen overflow-hidden bg-[#080910] px-4 pb-20 pt-28 text-white sm:px-6 lg:px-10"
-        >
+        <Section id="account" className="relative min-h-screen overflow-hidden bg-[#080910] px-4 pb-20 pt-28 text-white sm:px-6 lg:px-10">
 
             <div className="pointer-events-none absolute -left-40 top-20 h-[500px] w-[500px] rounded-full bg-purple-600/[0.09] blur-[150px]" aria-hidden="true" />
 

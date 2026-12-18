@@ -9,7 +9,7 @@ import React, {
 
 import {
     FiActivity,
-    FiAlertCircle,
+    FiArrowRight,
     FiCheckCircle,
     FiChevronRight,
     FiClock,
@@ -26,90 +26,122 @@ import {
     FiPlay,
     FiRefreshCw,
     FiSearch,
+    FiServer,
     FiShield,
     FiTarget,
+    FiTerminal,
     FiWifi,
     FiWifiOff,
+    FiX,
     FiZap
 } from "react-icons/fi";
 
 const API_URL = "http://localhost:3000/api/telemetry";
+
 const MAX_EVENTS = 150;
 const REFRESH_INTERVAL = 15000;
-
-const EVENT_TYPES = [
-    "session_start",
-    "page_view",
-    "click",
-    "visibility_change",
-    "heartbeat",
-    "online",
-    "offline"
-];
+const HEARTBEAT_INTERVAL = 15000;
 
 const EVENT_CONFIG = {
     session_start: {
         label: "Session started",
-        color: "#4ade80",
-        icon: FiLogIn
+        color: "#34d399",
+        icon: FiLogIn,
+        category: "Session"
     },
     page_view: {
         label: "Page visited",
         color: "#22d3ee",
-        icon: FiEye
+        icon: FiEye,
+        category: "Navigation"
     },
     click: {
         label: "Interface interaction",
         color: "#a78bfa",
-        icon: FiMousePointer
+        icon: FiMousePointer,
+        category: "Interaction"
     },
     visibility_change: {
         label: "Visibility changed",
         color: "#60a5fa",
-        icon: FiMonitor
+        icon: FiMonitor,
+        category: "Browser"
     },
     heartbeat: {
         label: "Session heartbeat",
         color: "#818cf8",
-        icon: FiActivity
+        icon: FiActivity,
+        category: "Session"
     },
     online: {
         label: "Connection restored",
-        color: "#4ade80",
-        icon: FiWifi
+        color: "#34d399",
+        icon: FiWifi,
+        category: "Network"
     },
     offline: {
         label: "Connection lost",
         color: "#f87171",
-        icon: FiWifiOff
+        icon: FiWifiOff,
+        category: "Network"
     }
 };
 
+const NAVIGATION_TABS = [
+    { id: "overview", label: "Overview", icon: FiLayers },
+    { id: "users", label: "Users", icon: FiGlobe },
+    { id: "events", label: "Event Monitor", icon: FiActivity },
+    { id: "system", label: "System", icon: FiCpu }
+];
+
 const createId = () => {
-    return window.crypto?.randomUUID?.() || `session-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    try {
+        if (window.crypto?.randomUUID) {
+            return window.crypto.randomUUID();
+        }
+    } catch (error) {
+
+    }
+
+    return `session-${Date.now()}-${Math.random()
+        .toString(36)
+        .slice(2)}`;
 };
 
 const getSessionId = () => {
-    let id = sessionStorage.getItem("brainwave_telemetry_session");
+    const storageKey = "brainwave_telemetry_session";
 
-    if (!id) {
-        id = createId();
-        sessionStorage.setItem("brainwave_telemetry_session", id);
+    try {
+        let id = sessionStorage.getItem(storageKey);
+
+        if (!id) {
+            id = createId();
+            sessionStorage.setItem(storageKey, id);
+        }
+
+        return id;
+    } catch (error) {
+        return createId();
     }
-
-    return id;
 };
 
 const getDeviceType = () => {
+    if (typeof window === "undefined") return "Unknown";
+
     if (window.innerWidth < 768) return "Mobile";
     if (window.innerWidth < 1024) return "Tablet";
+
     return "Desktop";
 };
 
 const formatTime = (value) => {
-    if (!value) return "--:--";
+    if (!value) return "--:--:--";
 
-    return new Date(value).toLocaleTimeString([], {
+    const date = new Date(value);
+
+    if (Number.isNaN(date.getTime())) return "--:--:--";
+
+    return date.toLocaleTimeString([], {
         hour: "2-digit",
         minute: "2-digit",
         second: "2-digit",
@@ -120,7 +152,11 @@ const formatTime = (value) => {
 const formatDate = (value) => {
     if (!value) return "Unknown";
 
-    return new Date(value).toLocaleDateString([], {
+    const date = new Date(value);
+
+    if (Number.isNaN(date.getTime())) return "Unknown";
+
+    return date.toLocaleDateString([], {
         day: "2-digit",
         month: "short",
         year: "numeric"
@@ -128,7 +164,7 @@ const formatDate = (value) => {
 };
 
 const formatDuration = (seconds = 0) => {
-    const safe = Math.max(0, Number(seconds) || 0);
+    const safe = Math.max(0, Math.floor(Number(seconds) || 0));
 
     const hours = Math.floor(safe / 3600);
     const minutes = Math.floor((safe % 3600) / 60);
@@ -141,53 +177,118 @@ const formatDuration = (seconds = 0) => {
     ].join(":");
 };
 
+const safeNumber = (value) => {
+    const number = Number(value);
+
+    return Number.isFinite(number) ? number : 0;
+};
+
 const createCsvValue = (value) => {
     return `"${String(value ?? "").replace(/"/g, '""')}"`;
 };
 
-const normalizeUser = (user, index) => {
-    const sessionId = user.sessionId || user._id || user.id || `unknown-session-${index}`;
+const normalizeUser = (user = {}, index = 0) => {
+    const sessionId =
+        user.sessionId ||
+        user._id ||
+        user.id ||
+        `unknown-session-${index}`;
 
-    const userId = user.userId || user.user?._id || user.user?.id || sessionId;
+    const nestedUser = user.user || {};
+
+    const userId =
+        user.userId ||
+        nestedUser._id ||
+        nestedUser.id ||
+        sessionId;
+
+    const status = String(user.status || "").toLowerCase();
+
+    const online =
+        user.online !== false &&
+        status !== "inactive" &&
+        status !== "offline" &&
+        status !== "disconnected";
 
     return {
         id: String(userId),
         sessionId: String(sessionId),
 
-        name: user.displayName || user.name || user.username || user.user?.name || user.user?.username || `User ${index + 1}`,
+        name:
+            user.displayName ||
+            user.name ||
+            user.username ||
+            nestedUser.name ||
+            nestedUser.username ||
+            `User ${index + 1}`,
 
-        email: user.email || user.user?.email || "",
+        email: user.email || nestedUser.email || "",
 
-        role: user.role || user.user?.role || "User",
+        role: user.role || nestedUser.role || "User",
 
-        status: user.status || (user.online === false ? "Inactive" : "Active"),
+        status: online ? "Active" : "Inactive",
 
-        device: user.deviceType || user.device || user.metadata?.deviceType || "Unknown",
+        device:
+            user.deviceType ||
+            user.device ||
+            user.metadata?.deviceType ||
+            "Unknown",
 
-        lastActive: user.lastActive || user.lastActivity || user.updatedAt || user.timestamp || null,
+        lastActive:
+            user.lastActive ||
+            user.lastActivity ||
+            user.updatedAt ||
+            user.timestamp ||
+            null,
 
         startedAt: user.startedAt || user.createdAt || null,
 
-        durationSeconds: Number(user.durationSeconds || user.sessionDuration || 0),
+        durationSeconds: safeNumber(
+            user.durationSeconds || user.sessionDuration
+        ),
 
-        eventCount: Number(user.eventCount || user.totalEvents || 0),
+        eventCount: safeNumber(
+            user.eventCount || user.totalEvents
+        ),
 
-        clicks: Number(user.clicks || user.clickCount || 0),
+        clicks: safeNumber(
+            user.clicks || user.clickCount
+        ),
 
-        pageViews: Number(user.pageViews || user.pageViewCount || 0),
+        pageViews: safeNumber(
+            user.pageViews || user.pageViewCount
+        ),
 
-        online: user.online !== false && user.status !== "Inactive" && user.status !== "Offline"
+        online
     };
+};
+
+const getEventConfig = (eventType) => {
+    return EVENT_CONFIG[eventType] || EVENT_CONFIG.heartbeat;
+};
+
+const getStatusColor = (status) => {
+    if (status === "connected") {
+        return "text-emerald-400";
+    }
+
+    if (status === "checking") {
+        return "text-cyan-400";
+    }
+
+    return "text-amber-400";
 };
 
 const SectionHeading = ({ eyebrow, title, children }) => (
     <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-cyan-500">
-                {eyebrow}
-            </p>
+            {eyebrow && (
+                <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-cyan-400">
+                    {eyebrow}
+                </p>
+            )}
 
-            <h2 className="mt-1 text-base font-semibold text-white">
+            <h2 className="mt-1 text-base font-semibold text-white sm:text-lg">
                 {title}
             </h2>
         </div>
@@ -196,68 +297,110 @@ const SectionHeading = ({ eyebrow, title, children }) => (
     </div>
 );
 
-const MetricCard = ({title, value, description, icon: Icon, accent = "cyan"}) => {
-    const styles = {
+const Panel = ({ children, className = "" }) => (
+    <div className={`rounded-2xl border border-slate-800/90 bg-[#0a101b] ${className}`}>
+        {children}
+    </div>
+);
+
+const MetricCard = ({title, value, description, icon: Icon = FiActivity, accent = "cyan"}) => {
+    const accentStyles = {
         cyan: "border-cyan-500/20 bg-cyan-500/10 text-cyan-400",
         purple: "border-purple-500/20 bg-purple-500/10 text-purple-400",
-        green: "border-green-500/20 bg-green-500/10 text-green-400",
+        green: "border-emerald-500/20 bg-emerald-500/10 text-emerald-400",
         orange: "border-orange-500/20 bg-orange-500/10 text-orange-400"
     };
 
+    const style = accentStyles[accent] || accentStyles.cyan;
+
     return (
-        <div className="group relative overflow-hidden rounded-2xl border border-slate-800/80 bg-[#080c15] p-5 transition hover:border-cyan-500/30">
+        <Panel className="p-5 transition-colors duration-200 hover:border-slate-700">
             <div className="flex items-start justify-between gap-3">
-                <div>
-                    <p className="text-[10px] font-semibold uppercase tracking-widest text-slate-500">
+                <div className="min-w-0">
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">
                         {title}
                     </p>
 
-                    <h3 className="mt-3 text-2xl font-bold text-white">
+                    <h3 className="mt-3 text-3xl font-bold tracking-tight text-white">
                         {value}
                     </h3>
 
-                    <p className="mt-1 text-xs text-slate-500">
+                    <p className="mt-2 text-xs leading-5 text-slate-500">
                         {description}
                     </p>
                 </div>
 
-                <div className={`flex h-11 w-11 items-center justify-center rounded-xl border ${styles[accent]}`}>
-                    <Icon size={21} />
+                <div
+                    className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border ${style}`}
+                >
+                    <Icon size={20} />
                 </div>
             </div>
-        </div>
+        </Panel>
     );
 };
 
 const StatusBadge = ({ online }) => (
-    <span className={`inline-flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-[10px] font-bold uppercase ${online ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-300" : "border-amber-500/20 bg-amber-500/10 text-amber-300"
-    }`}>
-        <span className={`h-1.5 w-1.5 rounded-full ${online ? "bg-emerald-400" : "bg-amber-400"}`} />
+    <span
+        className={`inline-flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider ${
+            online
+                ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-300"
+                : "border-amber-500/20 bg-amber-500/10 text-amber-300"
+        }`}
+    >
+        <span
+            className={`h-1.5 w-1.5 rounded-full ${
+                online ? "bg-emerald-400" : "bg-amber-400"
+            }`}
+        />
 
         {online ? "Online" : "Offline"}
     </span>
 );
 
-const UserOrb = ({user, size = 120, selected = false, onClick}) => {
-    const color = user.online ? "#22d3ee" : "#8b5cf6";
+const ApiStatusBadge = ({ status }) => {
+    const connected = status === "connected";
+    const checking = status === "checking";
 
     return (
-        <button
-            type="button"
-            onClick={onClick}
-            title={`${user.name} - ${user.online ? "Online" : "Offline"}`}
-            className="group relative flex shrink-0 items-center justify-center rounded-full outline-none focus:ring-2 focus:ring-cyan-400"
-            style={{
-                width: size,
-                height: size,
-                perspective: "600px"
-            }}
+        <span
+            className={`inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-[10px] font-bold uppercase tracking-wider ${
+                connected
+                    ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-300"
+                    : checking
+                        ? "border-cyan-500/20 bg-cyan-500/10 text-cyan-300"
+                        : "border-amber-500/20 bg-amber-500/10 text-amber-300"
+            }`}
         >
+            <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                    connected
+                        ? "bg-emerald-400"
+                        : checking
+                            ? "bg-cyan-400"
+                            : "bg-amber-400"
+                }`}
+            />
+
+            {connected
+                ? "Connected"
+                : checking
+                    ? "Checking"
+                    : "Unavailable"}
+        </span>
+    );
+};
+
+const UserOrb = ({user, size = 100, selected = false, onClick, interactive = true}) => {
+    const online = Boolean(user?.online);
+    const color = online ? "#22d3ee" : "#a78bfa";
+
+    const content = (
+        <>
             <div
-                className="absolute inset-0 rounded-full border transition-all duration-300 group-hover:scale-110"
+                className="absolute inset-0 rounded-full border transition-transform duration-300 group-hover:scale-110"
                 style={{
-                    borderColor: `${color}55`,
-                    boxShadow: selected ? `0 0 28px ${color}55, inset 0 0 25px ${color}20` : `0 0 18px ${color}20`,
+                    borderColor: `${color}65`,
                     transform: "rotateX(65deg) rotateY(-15deg)"
                 }}
             />
@@ -288,8 +431,7 @@ const UserOrb = ({user, size = 120, selected = false, onClick}) => {
                     width: "48%",
                     height: "48%",
                     borderColor: `${color}90`,
-                    background: `radial-gradient(circle at 35% 30%, ${color}90, #111827 72%)`,
-                    boxShadow: `0 0 24px ${color}70`,
+                    background: `radial-gradient(circle at 35% 30%, ${color}65, #111827 75%)`,
                     transform: "translateZ(15px)"
                 }}
             >
@@ -304,8 +446,7 @@ const UserOrb = ({user, size = 120, selected = false, onClick}) => {
                 style={{
                     top: "8%",
                     right: "17%",
-                    backgroundColor: color,
-                    boxShadow: `0 0 12px ${color}`
+                    backgroundColor: color
                 }}
             />
 
@@ -313,23 +454,65 @@ const UserOrb = ({user, size = 120, selected = false, onClick}) => {
                 className="absolute h-1.5 w-1.5 rounded-full bg-purple-400"
                 style={{
                     bottom: "17%",
-                    left: "12%",
-                    boxShadow: "0 0 10px #a78bfa"
+                    left: "12%"
                 }}
             />
+        </>
+    );
+
+    if (!interactive) {
+        return (
+            <div
+                className="relative flex shrink-0 items-center justify-center rounded-full"
+                style={{
+                    width: size,
+                    height: size,
+                    perspective: "600px"
+                }}
+            >
+                {content}
+            </div>
+        );
+    }
+
+    return (
+        <button
+            type="button"
+            onClick={onClick}
+            title={`${user.name} - ${online ? "Online" : "Offline"}`}
+            aria-label={`Select ${user.name}`}
+            className="group relative flex shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+            style={{
+                width: size,
+                height: size,
+                perspective: "600px"
+            }}
+        >
+            {content}
+
+            {selected && (
+                <span className="absolute -inset-1 rounded-full border border-cyan-300/60" />
+            )}
         </button>
     );
 };
 
 const UserNetwork3D = ({users, selectedUser, onSelectUser, rotation, onRotate}) => {
     const positions = useMemo(() => {
-        const total = Math.max(users.length, 1);
-        const radius = 175;
+        const total = users.length;
+        const radius = 155;
         const goldenAngle = Math.PI * (3 - Math.sqrt(5));
 
         return users.map((user, index) => {
-            const yRatio = 1 - (index / total) * 2;
-            const ringRadius = Math.sqrt(1 - yRatio * yRatio);
+            const yRatio =
+                total === 1
+                    ? 0
+                    : 1 - (index / (total - 1)) * 2;
+
+            const ringRadius = Math.sqrt(
+                Math.max(0, 1 - yRatio * yRatio)
+            );
+
             const angle = goldenAngle * index;
 
             return {
@@ -342,42 +525,40 @@ const UserNetwork3D = ({users, selectedUser, onSelectUser, rotation, onRotate}) 
     }, [users]);
 
     return (
-        <div className="overflow-hidden rounded-2xl border border-slate-800/80 bg-[#080c15]">
-            <div className="border-b border-slate-800 p-5">
+        <Panel className="overflow-hidden">
+            <div className="border-b border-slate-800 px-5 py-4">
                 <SectionHeading
                     eyebrow="Spatial analytics"
-                    title="3D User Network"
+                    title="Three-dimensional user network"
                 >
-                    <span className="flex items-center gap-2 rounded-lg border border-cyan-500/20 bg-cyan-500/10 px-3 py-1.5 text-[10px] font-semibold text-cyan-300">
-                        <FiLayers size={14} />
-                        {users.length} USERS
+                    <span className="rounded-lg border border-cyan-500/20 bg-cyan-500/10 px-3 py-2 text-[10px] font-semibold text-cyan-300">
+                        {users.length} NODES
                     </span>
                 </SectionHeading>
             </div>
 
-            <div className="grid grid-cols-1 xl:grid-cols-[1fr_260px]">
-                <div className="relative min-h-[500px] overflow-hidden bg-[#050914]">
-                    <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(34,211,238,0.12),transparent_55%)]" />
-
+            <div className="grid grid-cols-1 xl:grid-cols-[1fr_270px]">
+                <div className="relative min-h-[470px] overflow-hidden bg-[#060b14]">
                     <div
                         className="pointer-events-none absolute inset-0 opacity-20"
                         style={{
-                            backgroundImage: "linear-gradient(rgba(100,116,139,0.15) 1px, transparent 1px), linear-gradient(90deg, rgba(100,116,139,0.15) 1px, transparent 1px)",
+                            backgroundImage:
+                                "linear-gradient(rgba(100,116,139,0.12) 1px, transparent 1px), linear-gradient(90deg, rgba(100,116,139,0.12) 1px, transparent 1px)",
                             backgroundSize: "35px 35px"
                         }}
                     />
 
-                    <div className="absolute left-4 top-4 z-10">
-                        <p className="text-[9px] font-bold uppercase tracking-widest text-cyan-400">
+                    <div className="absolute left-5 top-5 z-10">
+                        <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-cyan-400">
                             BRAINWAVE / USER NETWORK
                         </p>
 
                         <p className="mt-1 text-[10px] text-slate-500">
-                            Each node represents one user session
+                            Interactive session visualization
                         </p>
                     </div>
 
-                    <div className="absolute right-4 top-4 z-10 text-right font-mono text-[10px] text-slate-500">
+                    <div className="absolute right-5 top-5 z-10 text-right font-mono text-[10px] text-slate-500">
                         <p>X: {Math.round(rotation.x)}°</p>
                         <p>Y: {Math.round(rotation.y)}°</p>
                     </div>
@@ -387,41 +568,40 @@ const UserNetwork3D = ({users, selectedUser, onSelectUser, rotation, onRotate}) 
                         style={{ perspective: "1000px" }}
                     >
                         <div
-                            className="relative h-[390px] w-[390px] transition-transform duration-500"
+                            className="relative h-[360px] w-[360px] transition-transform duration-500"
                             style={{
                                 transformStyle: "preserve-3d",
                                 transform: `rotateX(${rotation.x}deg) rotateY(${rotation.y}deg)`
                             }}
                         >
                             <div
-                                className="absolute left-1/2 top-1/2 h-[360px] w-[360px] rounded-full border border-cyan-400/20"
+                                className="absolute left-1/2 top-1/2 h-[330px] w-[330px] rounded-full border border-cyan-400/20"
                                 style={{
                                     transform: "translate(-50%, -50%) rotateX(70deg)"
                                 }}
                             />
 
                             <div
-                                className="absolute left-1/2 top-1/2 h-[320px] w-[320px] rounded-full border border-purple-400/20"
+                                className="absolute left-1/2 top-1/2 h-[300px] w-[300px] rounded-full border border-purple-400/20"
                                 style={{
                                     transform: "translate(-50%, -50%) rotateY(70deg)"
                                 }}
                             />
 
                             <div
-                                className="absolute left-1/2 top-1/2 h-[220px] w-[220px] rounded-full border border-blue-400/20"
+                                className="absolute left-1/2 top-1/2 h-[210px] w-[210px] rounded-full border border-blue-400/20"
                                 style={{
                                     transform: "translate(-50%, -50%) rotateX(35deg) rotateY(45deg)"
                                 }}
                             />
 
                             <div
-                                className="absolute left-1/2 top-1/2 flex h-28 w-28 -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border border-cyan-300/40"
+                                className="absolute left-1/2 top-1/2 flex h-24 w-24 -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border border-cyan-400/40 bg-[#0c1825]"
                                 style={{
-                                    background: "radial-gradient(circle at 35% 30%, rgba(34,211,238,0.3), rgba(79,70,229,0.16) 50%, #020617 80%)",
-                                    boxShadow: "0 0 55px rgba(34,211,238,0.2)"
+                                    transform: "translate(-50%, -50%) translateZ(0)"
                                 }}
                             >
-                                <FiCpu size={27} className="text-cyan-300" />
+                                <FiCpu size={25} className="text-cyan-300" />
 
                                 <span className="mt-2 text-[9px] font-bold tracking-widest text-white">
                                     BRAINWAVE
@@ -432,25 +612,30 @@ const UserNetwork3D = ({users, selectedUser, onSelectUser, rotation, onRotate}) 
                                 </span>
                             </div>
 
-                            {positions.map((item) => {
-                                const isSelected = selectedUser?.id === item.user.id;
+                            {positions.map((item, index) => {
+                                const isSelected =
+                                    selectedUser?.id === item.user.id;
 
-                                const color = item.user.online ? "#22d3ee" : "#a78bfa";
+                                const color = item.user.online
+                                    ? "#22d3ee"
+                                    : "#a78bfa";
 
                                 return (
                                     <button
-                                        key={item.user.id}
+                                        key={`${item.user.sessionId}-${index}`}
                                         type="button"
                                         onClick={() => onSelectUser(item.user)}
                                         title={item.user.name}
-                                        className="absolute left-1/2 top-1/2 rounded-full transition-all duration-300 focus:outline-none"
+                                        aria-label={`Select ${item.user.name}`}
+                                        className="absolute left-1/2 top-1/2 rounded-full transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
                                         style={{
-                                            width: isSelected ? 22 : 15,
-                                            height: isSelected ? 22 : 15,
+                                            width: isSelected ? 21 : 14,
+                                            height: isSelected ? 21 : 14,
                                             backgroundColor: color,
                                             transform: `translate3d(${item.x}px, ${item.y}px, ${item.z}px) translate(-50%, -50%)`,
-                                            boxShadow: isSelected ? `0 0 25px ${color}, 0 0 45px ${color}` : `0 0 13px ${color}`,
-                                            border: isSelected ? "2px solid white" : "1px solid rgba(255,255,255,0.5)",
+                                            border: isSelected
+                                                ? "2px solid white"
+                                                : "1px solid rgba(255,255,255,0.5)",
                                             zIndex: Math.round(item.z + 200)
                                         }}
                                     />
@@ -459,7 +644,23 @@ const UserNetwork3D = ({users, selectedUser, onSelectUser, rotation, onRotate}) 
                         </div>
                     </div>
 
-                    <div className="absolute bottom-4 left-4 z-20 flex flex-wrap gap-1">
+                    {users.length === 0 && (
+                        <div className="absolute inset-0 z-20 flex items-center justify-center bg-[#060b14]/80">
+                            <div className="text-center">
+                                <FiDatabase className="mx-auto h-8 w-8 text-slate-600" />
+
+                                <p className="mt-3 text-sm font-semibold text-slate-300">
+                                    No session data
+                                </p>
+
+                                <p className="mt-1 text-xs text-slate-500">
+                                    Waiting for telemetry API response.
+                                </p>
+                            </div>
+                        </div>
+                    )}
+
+                    <div className="absolute bottom-4 left-4 z-20 flex flex-wrap gap-1.5">
                         {[
                             ["−Y", "left"],
                             ["+Y", "right"],
@@ -471,7 +672,7 @@ const UserNetwork3D = ({users, selectedUser, onSelectUser, rotation, onRotate}) 
                                 key={action}
                                 type="button"
                                 onClick={() => onRotate(action)}
-                                className="rounded-lg border border-slate-700 bg-slate-900/90 px-3 py-2 text-[10px] text-slate-300 transition hover:border-cyan-500/50 hover:text-cyan-300"
+                                className="rounded-lg border border-slate-700 bg-[#0a101b] px-3 py-2 text-[10px] font-semibold text-slate-300 transition hover:border-cyan-500/40 hover:text-cyan-300"
                             >
                                 {label}
                             </button>
@@ -480,18 +681,19 @@ const UserNetwork3D = ({users, selectedUser, onSelectUser, rotation, onRotate}) 
 
                     <div className="absolute bottom-5 right-4 hidden text-right sm:block">
                         <p className="text-[9px] uppercase tracking-widest text-slate-600">
-                            Render mode
+                            Rendering mode
                         </p>
+
                         <p className="mt-1 font-mono text-[10px] text-cyan-400">
-                            CSS 3D / USER NODES
+                            CSS 3D / SESSION NODES
                         </p>
                     </div>
                 </div>
 
-                <aside className="border-t border-slate-800 bg-[#080c15] p-5 xl:border-l xl:border-t-0">
+                <aside className="border-t border-slate-800 bg-[#0a101b] p-5 xl:border-l xl:border-t-0">
                     <div className="flex items-center justify-between">
                         <p className="text-[10px] font-bold uppercase tracking-widest text-slate-500">
-                            Selected user
+                            Selected session
                         </p>
 
                         <FiTarget className="text-cyan-400" />
@@ -502,8 +704,9 @@ const UserNetwork3D = ({users, selectedUser, onSelectUser, rotation, onRotate}) 
                             <div className="flex justify-center">
                                 <UserOrb
                                     user={selectedUser}
-                                    size={125}
+                                    size={115}
                                     selected
+                                    interactive={false}
                                 />
                             </div>
 
@@ -511,8 +714,9 @@ const UserNetwork3D = ({users, selectedUser, onSelectUser, rotation, onRotate}) 
                                 {selectedUser.name}
                             </h3>
 
-                            <p className="mt-1 text-center text-[10px] text-slate-500">
-                                {selectedUser.email || selectedUser.sessionId}
+                            <p className="mt-1 break-all text-center text-[10px] text-slate-500">
+                                {selectedUser.email ||
+                                    selectedUser.sessionId}
                             </p>
 
                             <div className="mt-4 flex justify-center">
@@ -526,8 +730,16 @@ const UserNetwork3D = ({users, selectedUser, onSelectUser, rotation, onRotate}) 
                                     ["Events", selectedUser.eventCount],
                                     ["Clicks", selectedUser.clicks],
                                     ["Page views", selectedUser.pageViews],
-                                    ["Duration", formatDuration(selectedUser.durationSeconds)],
-                                    ["Last active", formatTime(selectedUser.lastActive)]
+                                    [
+                                        "Duration",
+                                        formatDuration(
+                                            selectedUser.durationSeconds
+                                        )
+                                    ],
+                                    [
+                                        "Last active",
+                                        formatTime(selectedUser.lastActive)
+                                    ]
                                 ].map(([label, value]) => (
                                     <div
                                         key={label}
@@ -545,89 +757,125 @@ const UserNetwork3D = ({users, selectedUser, onSelectUser, rotation, onRotate}) 
                             </div>
                         </div>
                     ) : (
-                        <p className="mt-8 text-center text-xs text-slate-500">
-                            Select a user node to inspect their activity.
-                        </p>
+                        <div className="mt-10 text-center">
+                            <FiTarget className="mx-auto h-7 w-7 text-slate-600" />
+
+                            <p className="mt-3 text-xs text-slate-500">
+                                Select a user node to inspect its session.
+                            </p>
+                        </div>
                     )}
                 </aside>
             </div>
 
             <div className="border-t border-slate-800 px-5 py-3">
                 <p className="text-[10px] leading-5 text-slate-500">
-                    Each 3D node represents a user or browser session returned
-                    by the telemetry API. User identity depends on the data
-                    supplied by the backend.
+                    Each node represents a user or browser session returned
+                    by the telemetry API. The visualization represents
+                    application sessions, not physical user locations.
+                </p>
+            </div>
+        </Panel>
+    );
+};
+
+const UserCard = ({ user, selected, onClick }) => (
+    <button
+        type="button"
+        onClick={onClick}
+        className={`rounded-2xl border bg-[#0a101b] p-4 text-left transition-colors ${
+            selected
+                ? "border-cyan-400/50"
+                : "border-slate-800 hover:border-slate-600"
+        }`}
+    >
+        <div className="flex items-center gap-3">
+            <UserOrb
+                user={user}
+                size={76}
+                selected={selected}
+                interactive={false}
+            />
+
+            <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-semibold text-white">
+                    {user.name}
+                </p>
+
+                <p className="mt-1 truncate text-[10px] text-slate-500">
+                    {user.email || user.sessionId}
+                </p>
+
+                <div className="mt-2">
+                    <StatusBadge online={user.online} />
+                </div>
+            </div>
+        </div>
+
+        <div className="mt-4 grid grid-cols-3 gap-2 border-t border-slate-800 pt-3">
+            {[
+                ["Events", user.eventCount],
+                ["Clicks", user.clicks],
+                ["Device", user.device]
+            ].map(([label, value]) => (
+                <div key={label} className="min-w-0">
+                    <p className="text-[9px] uppercase text-slate-600">
+                        {label}
+                    </p>
+
+                    <p className="mt-1 truncate text-xs font-semibold text-slate-200">
+                        {value}
+                    </p>
+                </div>
+            ))}
+        </div>
+    </button>
+);
+
+const EventRow = ({ event }) => {
+    const config = getEventConfig(event.eventType);
+    const Icon = config.icon;
+
+    return (
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-800/70 bg-[#0c1421] p-3 transition-colors hover:border-slate-700">
+            <div
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
+                style={{
+                    color: config.color,
+                    backgroundColor: `${config.color}16`
+                }}
+            >
+                <Icon size={18} />
+            </div>
+
+            <div className="min-w-0 flex-1">
+                <p className="text-xs font-semibold text-slate-200">
+                    {config.label}
+                </p>
+
+                <p className="mt-1 truncate text-[10px] text-slate-500">
+                    {event.page || "/"}
+                </p>
+            </div>
+
+            <div className="text-right">
+                <p className="font-mono text-[10px] text-slate-400">
+                    {formatTime(event.timestamp)}
+                </p>
+
+                <p className="mt-1 text-[9px] text-slate-600">
+                    {config.category}
                 </p>
             </div>
         </div>
     );
 };
 
-const UserCard = ({ user, selected, onClick }) => {
-    return (
-        <button
-            type="button"
-            onClick={onClick}
-            className={`group rounded-2xl border bg-[#080c15] p-4 text-left transition ${selected ? "border-cyan-400/50 shadow-lg shadow-cyan-500/5" : "border-slate-800/80 hover:border-cyan-500/30"
-            }`}
-        >
-            <div className="flex items-center gap-3">
-                <UserOrb
-                    user={user}
-                    size={82}
-                    selected={selected}
-                />
-
-                <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold text-white">
-                        {user.name}
-                    </p>
-
-                    <p className="mt-1 truncate text-[10px] text-slate-500">
-                        {user.email || user.sessionId}
-                    </p>
-
-                    <div className="mt-2">
-                        <StatusBadge online={user.online} />
-                    </div>
-                </div>
-            </div>
-
-            <div className="mt-4 grid grid-cols-3 gap-2 border-t border-slate-800 pt-3">
-                <div>
-                    <p className="text-[9px] uppercase text-slate-600">
-                        Events
-                    </p>
-                    <p className="mt-1 text-sm font-bold text-white">
-                        {user.eventCount}
-                    </p>
-                </div>
-
-                <div>
-                    <p className="text-[9px] uppercase text-slate-600">
-                        Clicks
-                    </p>
-                    <p className="mt-1 text-sm font-bold text-white">
-                        {user.clicks}
-                    </p>
-                </div>
-
-                <div>
-                    <p className="text-[9px] uppercase text-slate-600">
-                        Device
-                    </p>
-                    <p className="mt-1 truncate text-xs font-semibold text-cyan-300">
-                        {user.device}
-                    </p>
-                </div>
-            </div>
-        </button>
-    );
-};
-
 const UserNeuralTelemetryDynamic = () => {
     const [isCollecting, setIsCollecting] = useState(true);
-    const [apiStatus, setApiStatus] = useState("checking");
+
+    const [sessionsApiStatus, setSessionsApiStatus] = useState("checking");
+    const [eventsApiStatus, setEventsApiStatus] = useState("checking");
 
     const [events, setEvents] = useState([]);
     const [users, setUsers] = useState([]);
@@ -639,45 +887,23 @@ const UserNeuralTelemetryDynamic = () => {
     const [pageLoadTime, setPageLoadTime] = useState(null);
 
     const [currentTime, setCurrentTime] = useState(new Date());
-    const [connection, setConnection] = useState(
-        navigator.onLine ? "Online" : "Offline"
-    );
+    const [connection, setConnection] = useState(typeof navigator !== "undefined" && navigator.onLine ? "Online" : "Offline");
 
     const [searchQuery, setSearchQuery] = useState("");
+    const [eventFilter, setEventFilter] = useState("all");
     const [activeTab, setActiveTab] = useState("overview");
-    const [rotation, setRotation] = useState({ x: -12, y: 25 });
+
+    const [rotation, setRotation] = useState({
+        x: -12,
+        y: 25
+    });
+
+    const [notification, setNotification] = useState("");
 
     const eventsRef = useRef([]);
     const sessionSecondsRef = useRef(0);
     const sessionIdRef = useRef("");
-
-    useEffect(() => {
-        const id = getSessionId();
-
-        sessionIdRef.current = id;
-        setSessionId(id);
-
-        const navigation = performance.getEntriesByType("navigation")[0];
-
-        if (navigation?.loadEventEnd > 0) {
-            setPageLoadTime(Math.round(navigation.loadEventEnd));
-        } else {
-            setPageLoadTime(Math.round(performance.now()));
-        }
-
-        recordEvent("session_start", {
-            userAgent: navigator.userAgent,
-            language: navigator.language,
-            screenWidth: window.screen.width,
-            screenHeight: window.screen.height,
-            deviceType: getDeviceType()
-        });
-
-        recordEvent("page_view", {
-            pageTitle: document.title
-        });
-
-    }, []);
+    const notificationTimerRef = useRef(null);
 
     const recordEvent = useCallback(async (eventType, metadata = {}) => {
         if (!sessionIdRef.current) return;
@@ -692,7 +918,8 @@ const UserNeuralTelemetryDynamic = () => {
         };
 
         eventsRef.current = [
-            event, ...eventsRef.current
+            event,
+            ...eventsRef.current
         ].slice(0, MAX_EVENTS);
 
         setEvents([...eventsRef.current]);
@@ -708,28 +935,66 @@ const UserNeuralTelemetryDynamic = () => {
             });
 
             if (!response.ok) {
-                throw new Error("Telemetry request failed");
+                throw new Error("Telemetry event request failed");
             }
 
-            setApiStatus("connected");
+            setEventsApiStatus("connected");
         } catch (error) {
-            setApiStatus("offline");
+            setEventsApiStatus("offline");
         }
     }, []);
 
+    useEffect(() => {
+        const id = getSessionId();
+
+        sessionIdRef.current = id;
+        setSessionId(id);
+
+        const navigation = performance.getEntriesByType("navigation")[0];
+
+        const loadTime =
+            navigation?.loadEventEnd > 0
+                ? Math.round(navigation.loadEventEnd)
+                : Math.round(performance.now());
+
+        setPageLoadTime(loadTime);
+
+        recordEvent("session_start", {
+            userAgent: navigator.userAgent,
+            language: navigator.language,
+            screenWidth: window.screen.width,
+            screenHeight: window.screen.height,
+            deviceType: getDeviceType()
+        });
+
+        recordEvent("page_view", {
+            pageTitle: document.title
+        });
+    }, [recordEvent]);
+
     const fetchUsers = useCallback(async () => {
         try {
-            const response = await fetch(`${API_URL}/sessions`);
+            const response = await fetch(`${API_URL}/sessions`, {
+                method: "GET",
+                headers: {
+                    Accept: "application/json"
+                },
+                cache: "no-store"
+            });
 
             if (!response.ok) {
-                throw new Error("Cannot load user sessions");
+                throw new Error("Cannot load telemetry sessions");
             }
 
             const result = await response.json();
 
             const records = Array.isArray(result)
                 ? result
-                : result.sessions || result.users || [];
+                : Array.isArray(result.sessions)
+                    ? result.sessions
+                    : Array.isArray(result.users)
+                        ? result.users
+                        : [];
 
             const normalizedUsers = records.map(normalizeUser);
 
@@ -738,29 +1003,47 @@ const UserNeuralTelemetryDynamic = () => {
             setSelectedUser((previous) => {
                 if (!normalizedUsers.length) return null;
 
-                return normalizedUsers.find((user) => user.id === previous?.id) || normalizedUsers[0];
+                return (
+                    normalizedUsers.find(
+                        (user) =>
+                            user.id === previous?.id ||
+                            user.sessionId === previous?.sessionId
+                    ) || normalizedUsers[0]
+                );
             });
 
-            setApiStatus("connected");
+            setSessionsApiStatus("connected");
         } catch (error) {
-            setApiStatus("offline");
+            setSessionsApiStatus("offline");
 
             setUsers((previous) => {
                 if (previous.length > 0) return previous;
 
-                const localUser = normalizeUser({
-                    sessionId: sessionIdRef.current || "local-session",
-                    userId: sessionIdRef.current || "local-session",
-                    name: "Current browser session",
-                    deviceType: getDeviceType(),
-                    status: "Active",
-                    online: navigator.onLine,
-                    durationSeconds: sessionSecondsRef.current,
-                    eventCount: eventsRef.current.length,
-                    clicks: eventsRef.current.filter((event) => event.eventType === "click").length,
-                    pageViews: eventsRef.current.filter((event) => event.eventType === "page_view").length,
-                    lastActive: new Date().toISOString()
-                }, 0);
+                const localUser = normalizeUser(
+                    {
+                        sessionId:
+                            sessionIdRef.current || "local-session",
+                        userId:
+                            sessionIdRef.current || "local-session",
+                        name: "Current browser session",
+                        deviceType: getDeviceType(),
+                        status: "Active",
+                        online:
+                            typeof navigator !== "undefined"
+                                ? navigator.onLine
+                                : false,
+                        durationSeconds: sessionSecondsRef.current,
+                        eventCount: eventsRef.current.length,
+                        clicks: eventsRef.current.filter(
+                            (event) => event.eventType === "click"
+                        ).length,
+                        pageViews: eventsRef.current.filter(
+                            (event) => event.eventType === "page_view"
+                        ).length,
+                        lastActive: new Date().toISOString()
+                    },
+                    0
+                );
 
                 setSelectedUser(localUser);
 
@@ -774,33 +1057,35 @@ const UserNeuralTelemetryDynamic = () => {
 
         fetchUsers();
 
-        const refreshTimer = setInterval(
+        const refreshTimer = window.setInterval(
             fetchUsers,
             REFRESH_INTERVAL
         );
 
-        return () => clearInterval(refreshTimer);
+        return () => {
+            window.clearInterval(refreshTimer);
+        };
     }, [sessionId, fetchUsers]);
 
     useEffect(() => {
         if (!isCollecting) return;
 
-        const timer = setInterval(() => {
+        const timer = window.setInterval(() => {
             sessionSecondsRef.current += 1;
 
             setSessionSeconds(sessionSecondsRef.current);
             setCurrentTime(new Date());
         }, 1000);
 
-        const heartbeat = setInterval(() => {
+        const heartbeat = window.setInterval(() => {
             recordEvent("heartbeat", {
                 sessionDuration: sessionSecondsRef.current
             });
-        }, 15000);
+        }, HEARTBEAT_INTERVAL);
 
         return () => {
-            clearInterval(timer);
-            clearInterval(heartbeat);
+            window.clearInterval(timer);
+            window.clearInterval(heartbeat);
         };
     }, [isCollecting, recordEvent]);
 
@@ -808,7 +1093,7 @@ const UserNeuralTelemetryDynamic = () => {
         if (!isCollecting) return;
 
         const handleClick = (event) => {
-            const target = event.target.closest(
+            const target = event.target?.closest?.(
                 "button, a, [data-telemetry]"
             );
 
@@ -817,7 +1102,11 @@ const UserNeuralTelemetryDynamic = () => {
             recordEvent("click", {
                 element: target.tagName.toLowerCase(),
                 elementId: target.id || null,
-                label: target.dataset.telemetryLabel || target.getAttribute("aria-label") || target.textContent?.trim().slice(0, 80) || null
+                label:
+                    target.dataset.telemetryLabel ||
+                    target.getAttribute("aria-label") ||
+                    target.textContent?.trim().slice(0, 80) ||
+                    null
             });
         };
 
@@ -838,36 +1127,78 @@ const UserNeuralTelemetryDynamic = () => {
         };
 
         document.addEventListener("click", handleClick);
-        document.addEventListener("visibilitychange", handleVisibility);
+        document.addEventListener(
+            "visibilitychange",
+            handleVisibility
+        );
+
         window.addEventListener("online", handleOnline);
         window.addEventListener("offline", handleOffline);
 
         return () => {
             document.removeEventListener("click", handleClick);
-            document.removeEventListener("visibilitychange", handleVisibility);
+            document.removeEventListener(
+                "visibilitychange",
+                handleVisibility
+            );
+
             window.removeEventListener("online", handleOnline);
             window.removeEventListener("offline", handleOffline);
         };
     }, [isCollecting, recordEvent]);
 
-    const metrics = useMemo(() => {
-        return {
-            totalUsers: users.length,
+    const showNotification = useCallback((message) => {
+        setNotification(message);
 
-            onlineUsers: users.filter((user) => user.online).length,
+        if (notificationTimerRef.current) {
+            window.clearTimeout(notificationTimerRef.current);
+        }
 
-            totalEvents: users.reduce((sum, user) => sum + user.eventCount, 0),
+        notificationTimerRef.current = window.setTimeout(() => {
+            setNotification("");
+        }, 2500);
+    }, []);
 
-            totalClicks: users.reduce((sum, user) => sum + user.clicks, 0)
+    useEffect(() => {
+        return () => {
+            if (notificationTimerRef.current) {
+                window.clearTimeout(notificationTimerRef.current);
+            }
         };
-    }, [users]);
+    }, []);
+
+    const metrics = useMemo(() => ({
+        totalUsers: users.length,
+
+        onlineUsers: users.filter(
+            (user) => user.online
+        ).length,
+
+        totalEvents: users.reduce(
+            (sum, user) => sum + user.eventCount,
+            0
+        ),
+
+        totalClicks: users.reduce(
+            (sum, user) => sum + user.clicks,
+            0
+        )
+    }), [users]);
 
     const localMetrics = useMemo(() => ({
         total: events.length,
 
-        clicks: events.filter((event) => event.eventType === "click").length,
+        clicks: events.filter(
+            (event) => event.eventType === "click"
+        ).length,
 
-        pageViews: events.filter((event) => event.eventType === "page_view").length
+        pageViews: events.filter(
+            (event) => event.eventType === "page_view"
+        ).length,
+
+        heartbeats: events.filter(
+            (event) => event.eventType === "heartbeat"
+        ).length
     }), [events]);
 
     const filteredUsers = useMemo(() => {
@@ -884,7 +1215,15 @@ const UserNeuralTelemetryDynamic = () => {
         ));
     }, [users, searchQuery]);
 
-    const rotate = (direction) => {
+    const filteredEvents = useMemo(() => {
+        if (eventFilter === "all") return events;
+
+        return events.filter(
+            (event) => event.eventType === eventFilter
+        );
+    }, [events, eventFilter]);
+
+    const rotate = useCallback((direction) => {
         if (direction === "reset") {
             setRotation({ x: -12, y: 25 });
             return;
@@ -892,26 +1231,43 @@ const UserNeuralTelemetryDynamic = () => {
 
         setRotation((previous) => {
             if (direction === "left") {
-                return { ...previous, y: previous.y - 15 };
+                return {
+                    ...previous,
+                    y: previous.y - 15
+                };
             }
 
             if (direction === "right") {
-                return { ...previous, y: previous.y + 15 };
+                return {
+                    ...previous,
+                    y: previous.y + 15
+                };
             }
 
             if (direction === "up") {
-                return { ...previous, x: previous.x - 15 };
+                return {
+                    ...previous,
+                    x: previous.x - 15
+                };
             }
 
             if (direction === "down") {
-                return { ...previous, x: previous.x + 15 };
+                return {
+                    ...previous,
+                    x: previous.x + 15
+                };
             }
 
             return previous;
         });
-    };
+    }, []);
 
-    const exportCsv = () => {
+    const exportCsv = useCallback(() => {
+        if (users.length === 0) {
+            showNotification("There are no user records to export.");
+            return;
+        }
+
         const header = [
             "User ID",
             "Session ID",
@@ -943,7 +1299,9 @@ const UserNeuralTelemetryDynamic = () => {
         ]);
 
         const content = [header, ...rows]
-            .map((row) => row.map(createCsvValue).join(","))
+            .map((row) =>
+                row.map(createCsvValue).join(",")
+            )
             .join("\n");
 
         const blob = new Blob(
@@ -955,147 +1313,213 @@ const UserNeuralTelemetryDynamic = () => {
         const link = document.createElement("a");
 
         link.href = url;
-        link.download = "brainwave-users-telemetry.csv";
+        link.download = "brainwave-user-telemetry.csv";
 
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
 
         URL.revokeObjectURL(url);
-    };
+
+        showNotification("User telemetry CSV exported.");
+    }, [users, showNotification]);
 
     const clearLocalEvents = () => {
         eventsRef.current = [];
         setEvents([]);
+
+        showNotification("Local event view cleared.");
+    };
+
+    const handleRefresh = async () => {
+        await fetchUsers();
+
+        showNotification("User directory refresh completed.");
     };
 
     return (
-        <section id="telemetry" className="relative min-h-screen overflow-hidden bg-[#04060b] font-sans text-slate-100 selection:bg-cyan-400/30">
+        <section id="telemetry" className="relative min-h-screen overflow-hidden bg-[#050810] font-sans text-slate-100 selection:bg-cyan-400/20">
 
-            <div className="pointer-events-none fixed inset-0 overflow-hidden">
-                <div className="absolute -left-40 top-20 h-96 w-96 rounded-full bg-cyan-500/[0.04] blur-3xl" />
-                <div className="absolute -right-40 top-96 h-96 w-96 rounded-full bg-indigo-500/[0.05] blur-3xl" />
-                <div className="absolute bottom-0 left-1/3 h-96 w-96 rounded-full bg-purple-500/[0.03] blur-3xl" />
-            </div>
+            <div
+                className="pointer-events-none fixed inset-0 opacity-[0.035]"
+                style={{
+                    backgroundImage:
+                        "linear-gradient(rgba(148,163,184,0.3) 1px, transparent 1px), linear-gradient(90deg, rgba(148,163,184,0.3) 1px, transparent 1px)",
+                    backgroundSize: "45px 45px"
+                }}
+            />
 
-            <header className="sticky top-0 z-30 border-b border-slate-800/80 bg-[#060912]/90 backdrop-blur-xl">
+            {notification && (
+                <div role="status" className="fixed right-5 top-5 z-50 flex items-center gap-3 rounded-xl border border-emerald-500/20 bg-[#0b1518] px-4 py-3 text-sm text-emerald-300">
+                    <FiCheckCircle />
+                    {notification}
+                </div>
+            )}
+
+            <header className="sticky top-0 z-30 border-b border-slate-800/80 bg-[#070b14]/95 backdrop-blur-xl">
                 <div className="mx-auto flex max-w-[1800px] flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8">
                     <div className="flex items-center gap-3">
-                        <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-cyan-400/20 bg-cyan-400/10 text-xl text-cyan-300">
-                            ◈
+                        <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-cyan-500/20 bg-cyan-500/10 text-cyan-300">
+                            <FiCpu size={21} />
                         </div>
 
                         <div>
-                            <div className="flex items-center gap-2">
+                            <div className="flex flex-wrap items-center gap-2">
                                 <h1 className="text-sm font-bold tracking-wide text-white sm:text-base">
                                     BRAINWAVE
                                 </h1>
 
-                                <span className="rounded border border-cyan-400/20 bg-cyan-400/10 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-cyan-300">
-                                    3D USER TELEMETRY
+                                <span className="rounded border border-cyan-500/20 bg-cyan-500/10 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-cyan-300">
+                                    3D TELEMETRY
                                 </span>
                             </div>
 
                             <p className="mt-0.5 text-[10px] text-slate-500 sm:text-xs">
-                                Multi-user activity visualization
+                                User activity monitoring system
                             </p>
                         </div>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
-                        <div className="flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-900/60 px-3 py-2">
-                            <span className={`h-2 w-2 rounded-full ${
-                                isCollecting ? "animate-pulse bg-emerald-400" : "bg-rose-400"
-                            }`} />
+                        <div className="flex items-center gap-2 rounded-xl border border-slate-800 bg-[#0b101b] px-3 py-2">
+                            <span
+                                className={`h-2 w-2 rounded-full ${
+                                    isCollecting
+                                        ? "bg-emerald-400"
+                                        : "bg-amber-400"
+                                }`}
+                            />
 
                             <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-300">
-                                {isCollecting ? "Collection active" : "Collection paused"}
+                                {isCollecting
+                                    ? "Collection active"
+                                    : "Collection paused"}
                             </span>
                         </div>
 
                         <button
                             type="button"
-                            onClick={() => setIsCollecting((value) => !value)}
-                            className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-[10px] font-bold uppercase transition ${
-                                isCollecting ? "border-rose-500/20 bg-rose-500/10 text-rose-300" : "border-emerald-500/20 bg-emerald-500/10 text-emerald-300"
+                            onClick={() =>
+                                setIsCollecting((value) => !value)
+                            }
+                            className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-[10px] font-bold uppercase transition-colors ${
+                                isCollecting
+                                    ? "border-amber-500/20 bg-amber-500/10 text-amber-300 hover:bg-amber-500/15"
+                                    : "border-emerald-500/20 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/15"
                             }`}
                         >
-                            {isCollecting ? <FiPause /> : <FiPlay />}
+                            {isCollecting ? (
+                                <FiPause size={14} />
+                            ) : (
+                                <FiPlay size={14} />
+                            )}
 
-                            {isCollecting ? "Pause collection" : "Resume collection"}
+                            {isCollecting ? "Pause" : "Resume"}
                         </button>
                     </div>
                 </div>
             </header>
 
-            <main className="relative mx-auto max-w-[1800px] space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+            <main className="relative mx-auto max-w-[1800px] space-y-6 px-4 py-7 sm:px-6 lg:px-8">
 
-                <section className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
+                <section className="flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
                     <div>
-                        <p className="text-[10px] font-bold uppercase tracking-[0.25em] text-cyan-400">
-                            Monitoring / Multi-user 3D telemetry
-                        </p>
+                        <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.22em] text-cyan-400">
+                            <span>Monitoring</span>
+                            <FiChevronRight />
+                            <span className="text-slate-500">
+                                Multi-user analytics
+                            </span>
+                        </div>
 
-                        <h2 className="mt-2 text-2xl font-semibold tracking-tight text-white sm:text-3xl">
+                        <h2 className="mt-3 text-3xl font-bold tracking-tight text-white sm:text-4xl">
                             User Neural Telemetry
                         </h2>
 
-                        <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-400">
-                            Monitor users, browser sessions and application
-                            activity through an interactive three-dimensional
-                            visualization system.
+                        <p className="mt-3 max-w-2xl text-sm leading-7 text-slate-400">
+                            An interactive monitoring environment for
+                            analyzing user sessions, browser events,
+                            application activity and three-dimensional
+                            session relationships.
                         </p>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                        <span className="rounded-lg border border-slate-800 bg-[#080d17] px-3 py-2">
-                            ENVIRONMENT: <span className="text-slate-300">BROWSER</span>
-                        </span>
-
-                        <span className="rounded-lg border border-slate-800 bg-[#080d17] px-3 py-2 font-mono">
-                            {formatTime(currentTime)}
-                        </span>
-                    </div>
-                </section>
-
-                <section className={`flex flex-col justify-between gap-3 rounded-2xl border p-4 sm:flex-row sm:items-center ${
-                    apiStatus === "connected" ? "border-emerald-500/20 bg-emerald-500/[0.05]" : "border-amber-500/20 bg-amber-500/[0.05]"
-                }`}>
-                    <div className="flex items-center gap-3">
-                        {apiStatus === "connected" ? <FiCheckCircle className="text-emerald-400" size={20} /> : <FiAlertCircle className="text-amber-400" size={20} />
-                        }
-
-                        <div>
-                            <p className="text-sm font-semibold text-slate-200">
-                                {apiStatus === "connected" ? "Telemetry API connected" : "Local telemetry mode"
-                                }
+                    <div className="flex flex-wrap items-center gap-2">
+                        <div className="rounded-xl border border-slate-800 bg-[#0a101b] px-4 py-3">
+                            <p className="text-[9px] font-semibold uppercase tracking-widest text-slate-500">
+                                Local time
                             </p>
 
-                            <p className="mt-1 text-xs text-slate-500">
-                                {apiStatus === "connected" ? "User sessions are being received from the backend." : "The complete user list requires GET /api/telemetry/sessions."
-                                }
+                            <p className="mt-1 font-mono text-sm font-semibold text-white">
+                                {formatTime(currentTime)}
+                            </p>
+                        </div>
+
+                        <div className="rounded-xl border border-slate-800 bg-[#0a101b] px-4 py-3">
+                            <p className="text-[9px] font-semibold uppercase tracking-widest text-slate-500">
+                                Current device
+                            </p>
+
+                            <p className="mt-1 text-sm font-semibold text-white">
+                                {getDeviceType()}
                             </p>
                         </div>
                     </div>
+                </section>
 
-                    <span className={`text-xs font-semibold ${
-                        apiStatus === "connected" ? "text-emerald-400" : "text-amber-400"
-                    }`}>
-                        {apiStatus === "connected" ? "API CONNECTED" : "API NOT CONNECTED"}
-                    </span>
+                <section className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+                    <Panel className="flex flex-wrap items-center justify-between gap-3 p-4">
+                        <div className="flex items-center gap-3">
+                            <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-cyan-500/20 bg-cyan-500/10 text-cyan-300">
+                                <FiServer size={19} />
+                            </div>
+
+                            <div>
+                                <p className="text-xs font-semibold text-white">
+                                    Sessions API
+                                </p>
+
+                                <p className="mt-1 text-[10px] text-slate-500">
+                                    GET /api/telemetry/sessions
+                                </p>
+                            </div>
+                        </div>
+
+                        <ApiStatusBadge status={sessionsApiStatus} />
+                    </Panel>
+
+                    <Panel className="flex flex-wrap items-center justify-between gap-3 p-4">
+                        <div className="flex items-center gap-3">
+                            <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-purple-500/20 bg-purple-500/10 text-purple-300">
+                                <FiActivity size={19} />
+                            </div>
+
+                            <div>
+                                <p className="text-xs font-semibold text-white">
+                                    Event collection API
+                                </p>
+
+                                <p className="mt-1 text-[10px] text-slate-500">
+                                    POST /api/telemetry/events
+                                </p>
+                            </div>
+                        </div>
+
+                        <ApiStatusBadge status={eventsApiStatus} />
+                    </Panel>
                 </section>
 
                 <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
                     <MetricCard
-                        title="Registered Sessions"
+                        title="Registered sessions"
                         value={metrics.totalUsers}
-                        description="Sessions received from backend"
+                        description="Sessions returned by the backend"
                         icon={FiGlobe}
                         accent="cyan"
                     />
 
                     <MetricCard
-                        title="Online Users"
+                        title="Online users"
                         value={metrics.onlineUsers}
                         description="Currently active sessions"
                         icon={FiWifi}
@@ -1103,7 +1527,7 @@ const UserNeuralTelemetryDynamic = () => {
                     />
 
                     <MetricCard
-                        title="Recorded Events"
+                        title="Recorded events"
                         value={metrics.totalEvents}
                         description="Events across loaded sessions"
                         icon={FiActivity}
@@ -1111,7 +1535,7 @@ const UserNeuralTelemetryDynamic = () => {
                     />
 
                     <MetricCard
-                        title="User Interactions"
+                        title="User interactions"
                         value={metrics.totalClicks}
                         description="Recorded interface clicks"
                         icon={FiMousePointer}
@@ -1119,25 +1543,32 @@ const UserNeuralTelemetryDynamic = () => {
                     />
                 </section>
 
-                <section className="flex flex-wrap items-center gap-2 border-b border-slate-800 pb-3">
-                    {[
-                        ["overview", "3D Overview"],
-                        ["users", "All Users"],
-                        ["events", "Event Monitor"],
-                        ["system", "System Information"]
-                    ].map(([id, label]) => (
-                        <button
-                            key={id}
-                            type="button"
-                            onClick={() => setActiveTab(id)}
-                            className={`rounded-lg px-4 py-2 text-xs font-semibold transition ${
-                                activeTab === id ? "border border-cyan-500/20 bg-cyan-500/10 text-cyan-300" : "text-slate-500 hover:bg-slate-900 hover:text-white"
-                            }`}
-                        >
-                            {label}
-                        </button>
-                    ))}
-                </section>
+                <nav
+                    aria-label="Telemetry sections"
+                    className="flex flex-wrap items-center gap-2 border-b border-slate-800 pb-4"
+                >
+                    {NAVIGATION_TABS.map((tab) => {
+                        const Icon = tab.icon;
+                        const active = activeTab === tab.id;
+
+                        return (
+                            <button
+                                key={tab.id}
+                                type="button"
+                                onClick={() => setActiveTab(tab.id)}
+                                aria-current={active ? "page" : undefined}
+                                className={`flex items-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-semibold transition-colors ${
+                                    active
+                                        ? "border-cyan-500/30 bg-cyan-500/10 text-cyan-300"
+                                        : "border-transparent text-slate-500 hover:border-slate-800 hover:bg-[#0a101b] hover:text-white"
+                                }`}
+                            >
+                                <Icon size={15} />
+                                {tab.label}
+                            </button>
+                        );
+                    })}
+                </nav>
 
                 {activeTab === "overview" && (
                     <div className="space-y-6">
@@ -1149,116 +1580,147 @@ const UserNeuralTelemetryDynamic = () => {
                             onRotate={rotate}
                         />
 
-                        <section className="rounded-2xl border border-slate-800/80 bg-[#080c15] p-5">
+                        <Panel className="p-5">
                             <SectionHeading
                                 eyebrow="User directory"
-                                title="User 3D Objects"
+                                title="Active session objects"
                             >
                                 <button
                                     type="button"
-                                    onClick={fetchUsers}
-                                    className="flex items-center gap-2 rounded-lg border border-slate-700 px-3 py-2 text-xs text-slate-300 transition hover:border-cyan-500/40 hover:text-cyan-300"
+                                    onClick={handleRefresh}
+                                    className="flex items-center gap-2 rounded-lg border border-slate-700 px-3 py-2 text-xs text-slate-300 transition-colors hover:border-cyan-500/40 hover:text-cyan-300"
                                 >
                                     <FiRefreshCw size={14} />
-                                    Refresh users
+                                    Refresh
                                 </button>
                             </SectionHeading>
 
                             {users.length > 0 ? (
                                 <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-                                    {users.slice(0, 6).map((user) => (
+                                    {users.slice(0, 6).map((user, index) => (
                                         <UserCard
-                                            key={user.id}
+                                            key={`${user.sessionId}-${index}`}
                                             user={user}
-                                            selected={selectedUser?.id === user.id}
-                                            onClick={() => setSelectedUser(user)}
+                                            selected={
+                                                selectedUser?.sessionId ===
+                                                user.sessionId
+                                            }
+                                            onClick={() =>
+                                                setSelectedUser(user)
+                                            }
                                         />
                                     ))}
                                 </div>
                             ) : (
-                                <p className="py-10 text-center text-sm text-slate-500">
-                                    No user sessions have been returned by the server.
-                                </p>
+                                <div className="py-12 text-center">
+                                    <FiDatabase className="mx-auto h-8 w-8 text-slate-600" />
+
+                                    <p className="mt-3 text-sm font-semibold text-slate-300">
+                                        No user sessions available
+                                    </p>
+
+                                    <p className="mt-1 text-xs text-slate-500">
+                                        Check the telemetry API connection.
+                                    </p>
+                                </div>
                             )}
 
                             {users.length > 6 && (
                                 <button
                                     type="button"
                                     onClick={() => setActiveTab("users")}
-                                    className="mt-5 w-full rounded-xl border border-slate-800 bg-slate-900/50 px-4 py-3 text-xs font-semibold text-slate-400 transition hover:border-cyan-500/30 hover:text-cyan-300"
+                                    className="mt-5 w-full rounded-xl border border-slate-800 bg-[#0c1421] px-4 py-3 text-xs font-semibold text-slate-400 transition-colors hover:border-cyan-500/30 hover:text-cyan-300"
                                 >
-                                    View all {users.length} users
+                                    View all {users.length} sessions
+                                    <FiArrowRight className="ml-2 inline" />
                                 </button>
                             )}
-                        </section>
+                        </Panel>
 
                         <section className="grid grid-cols-1 gap-5 xl:grid-cols-2">
-                            <div className="rounded-2xl border border-slate-800/80 bg-[#080c15] p-5">
+                            <Panel className="p-5">
                                 <SectionHeading
                                     eyebrow="Current browser"
-                                    title="Local Session Information"
+                                    title="Local session information"
                                 />
 
                                 <div className="mt-5 grid grid-cols-2 gap-3">
-                                    <div className="rounded-xl border border-slate-800 bg-[#050810] p-4">
-                                        <FiClock className="text-orange-400" />
-                                        <p className="mt-3 text-[10px] text-slate-500">
-                                            Session duration
-                                        </p>
-                                        <p className="mt-1 font-mono text-sm font-semibold text-white">
-                                            {formatDuration(sessionSeconds)}
-                                        </p>
-                                    </div>
+                                    {[
+                                        {
+                                            label: "Session duration",
+                                            value: formatDuration(sessionSeconds),
+                                            icon: FiClock,
+                                            color: "text-orange-400"
+                                        },
+                                        {
+                                            label: "Device",
+                                            value: getDeviceType(),
+                                            icon: FiMonitor,
+                                            color: "text-purple-400"
+                                        },
+                                        {
+                                            label: "Network",
+                                            value: connection,
+                                            icon:
+                                                connection === "Online"
+                                                    ? FiWifi
+                                                    : FiWifiOff,
+                                            color:
+                                                connection === "Online"
+                                                    ? "text-emerald-400"
+                                                    : "text-rose-400"
+                                        },
+                                        {
+                                            label: "Page load",
+                                            value:
+                                                pageLoadTime !== null
+                                                    ? `${pageLoadTime} ms`
+                                                    : "--",
+                                            icon: FiZap,
+                                            color: "text-cyan-400"
+                                        }
+                                    ].map((item) => {
+                                        const Icon = item.icon;
 
-                                    <div className="rounded-xl border border-slate-800 bg-[#050810] p-4">
-                                        <FiMonitor className="text-purple-400" />
-                                        <p className="mt-3 text-[10px] text-slate-500">
-                                            Device
-                                        </p>
-                                        <p className="mt-1 text-sm font-semibold text-white">
-                                            {getDeviceType()}
-                                        </p>
-                                    </div>
+                                        return (
+                                            <div
+                                                key={item.label}
+                                                className="rounded-xl border border-slate-800 bg-[#070d17] p-4"
+                                            >
+                                                <Icon
+                                                    className={item.color}
+                                                    size={19}
+                                                />
 
-                                    <div className="rounded-xl border border-slate-800 bg-[#050810] p-4">
-                                        <FiWifi className="text-green-400" />
-                                        <p className="mt-3 text-[10px] text-slate-500">
-                                            Network
-                                        </p>
-                                        <p className={`mt-1 text-sm font-semibold ${
-                                            connection === "Online" ? "text-green-400" : "text-red-400"
-                                        }`}>
-                                            {connection}
-                                        </p>
-                                    </div>
+                                                <p className="mt-3 text-[10px] text-slate-500">
+                                                    {item.label}
+                                                </p>
 
-                                    <div className="rounded-xl border border-slate-800 bg-[#050810] p-4">
-                                        <FiZap className="text-cyan-400" />
-                                        <p className="mt-3 text-[10px] text-slate-500">
-                                            Page load
-                                        </p>
-                                        <p className="mt-1 text-sm font-semibold text-white">
-                                            {pageLoadTime ?? "--"} ms
-                                        </p>
-                                    </div>
+                                                <p className="mt-1 text-sm font-semibold text-white">
+                                                    {item.value}
+                                                </p>
+                                            </div>
+                                        );
+                                    })}
                                 </div>
-                            </div>
+                            </Panel>
 
-                            <div className="rounded-2xl border border-slate-800/80 bg-[#080c15] p-5">
+                            <Panel className="p-5">
                                 <SectionHeading
                                     eyebrow="Local analytics"
-                                    title="Current Session Events"
+                                    title="Current session events"
                                 />
 
-                                <div className="mt-5 grid grid-cols-3 gap-3">
+                                <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
                                     {[
                                         ["Events", localMetrics.total],
                                         ["Clicks", localMetrics.clicks],
-                                        ["Page views", localMetrics.pageViews]
+                                        ["Page views", localMetrics.pageViews],
+                                        ["Heartbeats", localMetrics.heartbeats]
                                     ].map(([label, value]) => (
                                         <div
                                             key={label}
-                                            className="rounded-xl border border-slate-800 bg-[#050810] p-4"
+                                            className="rounded-xl border border-slate-800 bg-[#070d17] p-4"
                                         >
                                             <p className="text-[10px] text-slate-500">
                                                 {label}
@@ -1271,25 +1733,66 @@ const UserNeuralTelemetryDynamic = () => {
                                     ))}
                                 </div>
 
-                                <p className="mt-5 text-xs leading-5 text-slate-500">
-                                    These values describe the current browser
-                                    session. The user directory is loaded
-                                    separately from the backend.
+                                <p className="mt-5 text-xs leading-6 text-slate-500">
+                                    Local metrics describe events recorded
+                                    in the current browser session. They are
+                                    separate from aggregated backend metrics.
                                 </p>
-                            </div>
+                            </Panel>
                         </section>
+
+                        <Panel className="p-5">
+                            <div className="flex items-start gap-4">
+                                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-cyan-500/20 bg-cyan-500/10 text-cyan-300">
+                                    <FiLayers size={19} />
+                                </div>
+
+                                <div>
+                                    <h3 className="text-sm font-semibold text-white">
+                                        Telemetry processing architecture
+                                    </h3>
+
+                                    <p className="mt-2 text-xs leading-6 text-slate-400">
+                                        Browser events are collected by the
+                                        React interface and transmitted to the
+                                        Node.js backend through HTTP requests.
+                                        The backend processes the incoming
+                                        telemetry records and provides session
+                                        information for visualization.
+                                    </p>
+
+                                    <div className="mt-4 flex flex-wrap items-center gap-2 text-[10px] font-semibold">
+                                        <span className="rounded-lg border border-cyan-500/20 bg-cyan-500/10 px-3 py-2 text-cyan-300">
+                                            React
+                                        </span>
+
+                                        <FiArrowRight className="text-slate-600" />
+
+                                        <span className="rounded-lg border border-purple-500/20 bg-purple-500/10 px-3 py-2 text-purple-300">
+                                            Express API
+                                        </span>
+
+                                        <FiArrowRight className="text-slate-600" />
+
+                                        <span className="rounded-lg border border-emerald-500/20 bg-emerald-500/10 px-3 py-2 text-emerald-300">
+                                            MongoDB
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                        </Panel>
                     </div>
                 )}
 
                 {activeTab === "users" && (
-                    <section className="rounded-2xl border border-slate-800/80 bg-[#080c15] p-5">
+                    <Panel className="p-5">
                         <div className="flex flex-wrap items-center justify-between gap-3">
                             <SectionHeading
-                                eyebrow="User management"
-                                title="All Registered Users"
+                                eyebrow="Session management"
+                                title="Registered user sessions"
                             >
-                                <span className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-[10px] text-slate-400">
-                                    {filteredUsers.length} USERS
+                                <span className="rounded-lg border border-slate-700 bg-[#0c1421] px-3 py-2 text-[10px] text-slate-400">
+                                    {filteredUsers.length} RECORDS
                                 </span>
                             </SectionHeading>
 
@@ -1297,7 +1800,7 @@ const UserNeuralTelemetryDynamic = () => {
                                 type="button"
                                 onClick={exportCsv}
                                 disabled={users.length === 0}
-                                className="flex items-center gap-2 rounded-lg border border-cyan-500/20 bg-cyan-500/10 px-3 py-2 text-xs font-semibold text-cyan-300 transition hover:bg-cyan-500/20 disabled:opacity-40"
+                                className="flex items-center gap-2 rounded-lg border border-cyan-500/20 bg-cyan-500/10 px-3 py-2 text-xs font-semibold text-cyan-300 transition-colors hover:bg-cyan-500/15 disabled:cursor-not-allowed disabled:opacity-40"
                             >
                                 <FiDownload size={14} />
                                 Export CSV
@@ -1310,132 +1813,159 @@ const UserNeuralTelemetryDynamic = () => {
                             <input
                                 type="search"
                                 value={searchQuery}
-                                onChange={(event) => setSearchQuery(event.target.value)}
+                                onChange={(event) =>
+                                    setSearchQuery(event.target.value)
+                                }
                                 placeholder="Search by name, email, role, device or session..."
-                                className="w-full rounded-xl border border-slate-800 bg-[#050810] py-3 pl-10 pr-4 text-xs text-slate-200 outline-none placeholder:text-slate-600 focus:border-cyan-500/50"
+                                className="w-full rounded-xl border border-slate-800 bg-[#070d17] py-3 pl-10 pr-4 text-xs text-slate-200 outline-none placeholder:text-slate-600 focus:border-cyan-500/50"
                             />
+                        </div>
+
+                        <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
+                            <p className="text-[10px] text-slate-500">
+                                Showing {filteredUsers.length} of {users.length}{" "}
+                                sessions
+                            </p>
+
+                            <button
+                                type="button"
+                                onClick={() => setSearchQuery("")}
+                                className="text-[10px] text-slate-500 transition-colors hover:text-cyan-300"
+                            >
+                                Clear search
+                            </button>
                         </div>
 
                         {filteredUsers.length > 0 ? (
                             <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-                                {filteredUsers.map((user) => (
+                                {filteredUsers.map((user, index) => (
                                     <UserCard
-                                        key={user.id}
+                                        key={`${user.sessionId}-${index}`}
                                         user={user}
-                                        selected={selectedUser?.id === user.id}
-                                        onClick={() => setSelectedUser(user)}
+                                        selected={
+                                            selectedUser?.sessionId ===
+                                            user.sessionId
+                                        }
+                                        onClick={() =>
+                                            setSelectedUser(user)
+                                        }
                                     />
                                 ))}
                             </div>
                         ) : (
                             <div className="py-14 text-center">
-                                <FiUsersPlaceholder />
+                                <FiSearch className="mx-auto h-8 w-8 text-slate-600" />
+
                                 <p className="mt-3 text-sm font-semibold text-slate-300">
-                                    No users found
+                                    No matching sessions
                                 </p>
+
                                 <p className="mt-1 text-xs text-slate-500">
-                                    Try another search query or check the backend.
+                                    Try a different search query.
                                 </p>
                             </div>
                         )}
-                    </section>
+                    </Panel>
                 )}
 
                 {activeTab === "events" && (
-                    <section className="rounded-2xl border border-slate-800/80 bg-[#080c15] p-5">
+                    <Panel className="p-5">
                         <div className="flex flex-wrap items-center justify-between gap-3">
                             <SectionHeading
-                                eyebrow="Monitoring"
-                                title="Current Browser Event Monitor"
+                                eyebrow="Event monitoring"
+                                title="Browser activity log"
                             >
-                                <span className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-[10px] text-slate-400">
-                                    {events.length} EVENTS
+                                <span className="rounded-lg border border-slate-700 bg-[#0c1421] px-3 py-2 text-[10px] text-slate-400">
+                                    {filteredEvents.length} EVENTS
                                 </span>
                             </SectionHeading>
 
                             <button
                                 type="button"
                                 onClick={clearLocalEvents}
-                                className="rounded-lg border border-slate-700 px-3 py-2 text-xs text-slate-300 transition hover:border-red-500/40 hover:text-red-300"
+                                disabled={events.length === 0}
+                                className="flex items-center gap-2 rounded-lg border border-slate-700 px-3 py-2 text-xs text-slate-400 transition-colors hover:border-rose-500/30 hover:text-rose-300 disabled:opacity-40"
                             >
+                                <FiX size={14} />
                                 Clear local view
                             </button>
                         </div>
 
+                        <div className="mt-5 flex flex-wrap gap-2">
+                            {[
+                                ["all", "All events"],
+                                ["click", "Interactions"],
+                                ["page_view", "Page views"],
+                                ["heartbeat", "Heartbeats"],
+                                ["visibility_change", "Visibility"],
+                                ["online", "Network"]
+                            ].map(([value, label]) => (
+                                <button
+                                    key={value}
+                                    type="button"
+                                    onClick={() => setEventFilter(value)}
+                                    className={`rounded-lg border px-3 py-2 text-[10px] font-semibold transition-colors ${
+                                        eventFilter === value
+                                            ? "border-cyan-500/30 bg-cyan-500/10 text-cyan-300"
+                                            : "border-slate-800 text-slate-500 hover:text-slate-200"
+                                    }`}
+                                >
+                                    {label}
+                                </button>
+                            ))}
+                        </div>
+
                         <div className="mt-5 space-y-2">
-                            {events.length > 0 ? (
-                                events.map((event) => {
-                                    const config =
-                                        EVENT_CONFIG[event.eventType] ||
-                                        EVENT_CONFIG.heartbeat;
-
-                                    const Icon = config.icon;
-
-                                    return (
-                                        <div
-                                            key={event.id}
-                                            className="flex flex-wrap items-center gap-3 rounded-xl bg-[#0b101b] p-3"
-                                        >
-                                            <div
-                                                className="flex h-10 w-10 items-center justify-center rounded-xl"
-                                                style={{
-                                                    color: config.color,
-                                                    backgroundColor: `${config.color}18`
-                                                }}
-                                            >
-                                                <Icon size={18} />
-                                            </div>
-
-                                            <div className="min-w-0 flex-1">
-                                                <p className="text-xs font-semibold text-slate-200">
-                                                    {config.label}
-                                                </p>
-
-                                                <p className="mt-1 truncate text-[10px] text-slate-500">
-                                                    {event.page}
-                                                </p>
-                                            </div>
-
-                                            <div className="text-right">
-                                                <p className="font-mono text-[10px] text-slate-400">
-                                                    {formatTime(event.timestamp)}
-                                                </p>
-
-                                                <p className="mt-1 text-[9px] text-slate-600">
-                                                    {event.eventType}
-                                                </p>
-                                            </div>
-
-                                            <FiChevronRight className="text-slate-700" />
-                                        </div>
-                                    );
-                                })
+                            {filteredEvents.length > 0 ? (
+                                filteredEvents.map((event) => (
+                                    <EventRow
+                                        key={event.id}
+                                        event={event}
+                                    />
+                                ))
                             ) : (
-                                <p className="py-12 text-center text-sm text-slate-500">
-                                    No events recorded in this browser session.
-                                </p>
+                                <div className="py-14 text-center">
+                                    <FiActivity className="mx-auto h-8 w-8 text-slate-600" />
+
+                                    <p className="mt-3 text-sm font-semibold text-slate-300">
+                                        No events available
+                                    </p>
+
+                                    <p className="mt-1 text-xs text-slate-500">
+                                        Events will appear when browser
+                                        activity is recorded.
+                                    </p>
+                                </div>
                             )}
                         </div>
-                    </section>
+
+                        <div className="mt-5 border-t border-slate-800 pt-4">
+                            <p className="text-[10px] leading-5 text-slate-500">
+                                This view displays events recorded in the
+                                current browser session. Clearing the local
+                                view does not delete records stored in MongoDB.
+                            </p>
+                        </div>
+                    </Panel>
                 )}
 
                 {activeTab === "system" && (
-                    <section className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-                        <div className="rounded-2xl border border-slate-800/80 bg-[#080c15] p-5">
+                    <section className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+                        <Panel className="p-5">
                             <SectionHeading
-                                eyebrow="Visualization"
-                                title="3D User Parameters"
+                                eyebrow="Visualization configuration"
+                                title="3D rendering parameters"
                             />
 
                             <div className="mt-5 space-y-4">
                                 {[
-                                    ["3D rendering", "CSS 3D transforms"],
-                                    ["User representation", "One node per session"],
-                                    ["Individual object", "3D user orb"],
-                                    ["User selection", "Interactive"],
-                                    ["Camera control", "X / Y rotation"],
-                                    ["User filtering", "Name, email, role, device"],
-                                    ["Refresh interval", "15 seconds"]
+                                    ["Rendering method", "CSS 3D transforms"],
+                                    ["User representation", "Session node"],
+                                    ["Object visualization", "3D user orb"],
+                                    ["Selection mode", "Interactive"],
+                                    ["Camera controls", "X / Y rotation"],
+                                    ["User filtering", "Multi-field search"],
+                                    ["Session refresh", "15 seconds"]
                                 ].map(([label, value]) => (
                                     <div
                                         key={label}
@@ -1445,27 +1975,41 @@ const UserNeuralTelemetryDynamic = () => {
                                             {label}
                                         </span>
 
-                                        <span className="text-right text-xs font-medium text-slate-300">
+                                        <span className="text-right text-xs font-semibold text-slate-300">
                                             {value}
                                         </span>
                                     </div>
                                 ))}
                             </div>
-                        </div>
+                        </Panel>
 
-                        <div className="rounded-2xl border border-slate-800/80 bg-[#080c15] p-5">
+                        <Panel className="p-5">
                             <SectionHeading
-                                eyebrow="Infrastructure"
-                                title="Telemetry Service"
+                                eyebrow="Backend infrastructure"
+                                title="Telemetry service"
                             />
 
                             <div className="mt-5 space-y-4">
                                 {[
-                                    ["Backend API", apiStatus === "connected" ? "Connected" : "Unavailable"],
-                                    ["User sessions", users.length],
+                                    [
+                                        "Sessions endpoint",
+                                        sessionsApiStatus === "connected"
+                                            ? "Connected"
+                                            : "Unavailable"
+                                    ],
+                                    [
+                                        "Events endpoint",
+                                        eventsApiStatus === "connected"
+                                            ? "Connected"
+                                            : "Unavailable"
+                                    ],
+                                    ["Loaded sessions", users.length],
                                     ["Online users", metrics.onlineUsers],
-                                    ["Current session", sessionId || "Initializing"],
-                                    ["Database", "Backend integration required"]
+                                    [
+                                        "Current session",
+                                        sessionId || "Initializing"
+                                    ],
+                                    ["Database", "Managed by backend"]
                                 ].map(([label, value]) => (
                                     <div
                                         key={label}
@@ -1475,133 +2019,194 @@ const UserNeuralTelemetryDynamic = () => {
                                             {label}
                                         </span>
 
-                                        <span className="max-w-[180px] truncate text-right text-xs font-semibold text-slate-300">
+                                        <span className="max-w-[190px] truncate text-right text-xs font-semibold text-slate-300">
                                             {value}
                                         </span>
                                     </div>
                                 ))}
                             </div>
+                        </Panel>
 
-                            <div className="mt-6 rounded-xl border border-cyan-500/10 bg-cyan-500/[0.05] p-4">
+                        <Panel className="p-5 xl:col-span-2">
+                            <SectionHeading
+                                eyebrow="Technical architecture"
+                                title="Telemetry data flow"
+                            />
+
+                            <div className="mt-6 grid grid-cols-1 gap-3 md:grid-cols-3">
+                                {[
+                                    {
+                                        name: "React Frontend",
+                                        description:
+                                            "Collects browser events and displays telemetry data.",
+                                        icon: FiMonitor,
+                                        color: "text-cyan-300",
+                                        background:
+                                            "border-cyan-500/20 bg-cyan-500/5"
+                                    },
+                                    {
+                                        name: "Node.js / Express",
+                                        description:
+                                            "Receives HTTP requests and processes telemetry records.",
+                                        icon: FiServer,
+                                        color: "text-purple-300",
+                                        background:
+                                            "border-purple-500/20 bg-purple-500/5"
+                                    },
+                                    {
+                                        name: "MongoDB",
+                                        description:
+                                            "Stores application records and session information.",
+                                        icon: FiDatabase,
+                                        color: "text-emerald-300",
+                                        background:
+                                            "border-emerald-500/20 bg-emerald-500/5"
+                                    }
+                                ].map((item, index) => {
+                                    const Icon = item.icon;
+
+                                    return (
+                                        <React.Fragment key={item.name}>
+                                            <div
+                                                className={`rounded-xl border p-5 ${item.background}`}
+                                            >
+                                                <Icon
+                                                    size={23}
+                                                    className={item.color}
+                                                />
+
+                                                <h3 className="mt-4 text-sm font-semibold text-white">
+                                                    {item.name}
+                                                </h3>
+
+                                                <p className="mt-2 text-xs leading-6 text-slate-500">
+                                                    {item.description}
+                                                </p>
+                                            </div>
+
+                                            {index < 2 && (
+                                                <div className="hidden items-center justify-center text-slate-600 md:flex">
+                                                    <FiArrowRight size={20} />
+                                                </div>
+                                            )}
+                                        </React.Fragment>
+                                    );
+                                })}
+                            </div>
+
+                            <div className="mt-5 rounded-xl border border-slate-800 bg-[#070d17] p-4">
                                 <div className="flex items-center gap-2 text-cyan-300">
                                     <FiShield size={16} />
+
                                     <span className="text-xs font-semibold">
-                                        Privacy information
+                                        Data protection
                                     </span>
                                 </div>
 
-                                <p className="mt-2 text-xs leading-5 text-slate-500">
-                                    The page displays user and session
-                                    information supplied by the backend.
-                                    Avoid returning passwords or other
-                                    sensitive account data from the API.
+                                <p className="mt-2 text-xs leading-6 text-slate-500">
+                                    The telemetry interface should receive
+                                    only the information required for
+                                    monitoring and analytics. Authentication
+                                    credentials and other sensitive account
+                                    information should not be included in
+                                    telemetry responses.
                                 </p>
                             </div>
-                        </div>
+                        </Panel>
                     </section>
                 )}
 
-                <section className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                <section className="grid grid-cols-1 gap-3 md:grid-cols-3">
                     <button
                         type="button"
                         onClick={() => rotate("reset")}
-                        className="flex items-center justify-between rounded-2xl border border-slate-800 bg-[#080c15] p-4 text-left transition hover:border-cyan-500/30"
+                        className="flex items-center justify-between rounded-2xl border border-slate-800 bg-[#0a101b] p-4 text-left transition-colors hover:border-cyan-500/30"
                     >
                         <div>
                             <p className="text-xs font-semibold text-white">
                                 Reset 3D visualization
                             </p>
+
                             <p className="mt-1 text-[10px] text-slate-500">
-                                Restore the default camera angle
+                                Restore the default camera position
                             </p>
                         </div>
 
-                        <FiRefreshCw className="text-cyan-400" size={20} />
+                        <FiRefreshCw className="text-cyan-400" size={19} />
                     </button>
 
                     <button
                         type="button"
-                        onClick={fetchUsers}
-                        className="flex items-center justify-between rounded-2xl border border-slate-800 bg-[#080c15] p-4 text-left transition hover:border-purple-500/30"
+                        onClick={handleRefresh}
+                        className="flex items-center justify-between rounded-2xl border border-slate-800 bg-[#0a101b] p-4 text-left transition-colors hover:border-purple-500/30"
                     >
                         <div>
                             <p className="text-xs font-semibold text-white">
                                 Refresh user directory
                             </p>
+
                             <p className="mt-1 text-[10px] text-slate-500">
-                                Load the latest backend sessions
+                                Request updated sessions from backend
                             </p>
                         </div>
 
-                        <FiDatabase className="text-purple-400" size={20} />
+                        <FiDatabase className="text-purple-400" size={19} />
                     </button>
 
                     <button
                         type="button"
                         onClick={() => setActiveTab("users")}
-                        className="flex items-center justify-between rounded-2xl border border-slate-800 bg-[#080c15] p-4 text-left transition hover:border-green-500/30"
+                        className="flex items-center justify-between rounded-2xl border border-slate-800 bg-[#0a101b] p-4 text-left transition-colors hover:border-emerald-500/30"
                     >
                         <div>
                             <p className="text-xs font-semibold text-white">
                                 Open user directory
                             </p>
+
                             <p className="mt-1 text-[10px] text-slate-500">
-                                Inspect all loaded user objects
+                                Inspect registered user sessions
                             </p>
                         </div>
 
-                        <FiChevronRight className="text-green-400" size={20} />
+                        <FiArrowRight className="text-emerald-400" size={19} />
                     </button>
                 </section>
 
-                <section className="rounded-2xl border border-slate-800/80 bg-[#080c15] p-5">
-                    <div className="flex items-start gap-3">
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-cyan-500/20 bg-cyan-500/10 text-cyan-300">
-                            <FiShield size={19} />
-                        </div>
+                <footer className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-800 bg-[#0a101b] px-5 py-5 sm:flex-row sm:items-center">
+                    <div>
+                        <div className="flex items-center gap-2">
+                            <FiCpu className="text-cyan-400" />
 
-                        <div>
-                            <h3 className="text-sm font-semibold text-white">
-                                Telemetry and data transparency
-                            </h3>
-
-                            <p className="mt-2 text-xs leading-6 text-slate-500">
-                                Brainwave visualizes user sessions and
-                                technical application events. Each 3D object
-                                represents a user or session supplied by the
-                                backend. The visualization does not represent
-                                a person's physical location.
+                            <p className="text-xs font-semibold text-slate-200">
+                                Brainwave User Neural Telemetry
                             </p>
                         </div>
-                    </div>
-                </section>
 
-                <footer className="flex flex-col justify-between gap-3 rounded-2xl border border-slate-800/80 bg-[#080c15] px-5 py-4 sm:flex-row sm:items-center">
-                    <div>
-                        <p className="text-xs font-semibold text-slate-300">
-                            Brainwave Multi-user 3D Telemetry
-                        </p>
-
-                        <p className="mt-1 text-[10px] text-slate-500">
-                            Interactive user activity visualization system
+                        <p className="mt-2 text-[10px] text-slate-500">
+                            Interactive user activity and session
+                            visualization environment.
                         </p>
                     </div>
 
-                    <div className="flex items-center gap-2 text-[10px] text-slate-500">
-                        <span className={`h-1.5 w-1.5 rounded-full ${
-                            isCollecting ? "bg-green-400" : "bg-amber-400"
-                        }`} />
+                    <div className="flex flex-wrap items-center gap-3">
+                        <span className="flex items-center gap-2 text-[10px] text-slate-500">
+                            <span
+                                className={`h-1.5 w-1.5 rounded-full ${
+                                    isCollecting ? "bg-emerald-400" : "bg-amber-400"
+                                }`}
+                            />
 
-                        {isCollecting ? "Collection active" : "Collection paused"}
+                            {isCollecting ? "Collecting" : "Paused"}
+                        </span>
+
+                        <span className="rounded-lg border border-slate-800 px-3 py-2 font-mono text-[10px] text-slate-500">
+                            {formatDate(new Date())}
+                        </span>
                     </div>
                 </footer>
             </main>
         </section>
     );
 };
-
-const FiUsersPlaceholder = () => (
-    <FiGlobe className="mx-auto text-3xl text-slate-600" />
-);
 
 export default UserNeuralTelemetryDynamic;
