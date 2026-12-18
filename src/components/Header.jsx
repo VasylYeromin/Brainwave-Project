@@ -162,22 +162,6 @@ const navigation = [
         icon: FaEnvelope,
         group: "Community",
     },
-    {
-        id: "farewell",
-        title: "Farewell",
-        url: "#farewell",
-        description: "Project closing section",
-        icon: FaRocket,
-        group: "Other",
-    },
-    {
-        id: "footer",
-        title: "Footer",
-        url: "#footer",
-        description: "Additional information",
-        icon: FaLayerGroup,
-        group: "Other",
-    },
 ];
 
 const primaryNavigation = navigation.filter(
@@ -211,10 +195,7 @@ const Header = () => {
         setOpenMore((previous) => !previous);
     }, []);
 
-    /*
-     * Scroll tracking.
-     * The active navigation item follows the visible page section.
-     */
+
     useEffect(() => {
         const handleScroll = () => {
             setScrolled(window.scrollY > 25);
@@ -262,9 +243,7 @@ const Header = () => {
         };
     }, []);
 
-    /*
-     * Lock page scrolling when mobile navigation is open.
-     */
+
     useEffect(() => {
         if (openNavigation) {
             disablePageScroll();
@@ -277,9 +256,7 @@ const Header = () => {
         };
     }, [openNavigation]);
 
-    /*
-     * Close More Pages when clicking outside.
-     */
+
     useEffect(() => {
         const handleOutsideClick = (event) => {
             if (
@@ -300,9 +277,7 @@ const Header = () => {
         };
     }, []);
 
-    /*
-     * Escape closes both navigation menus.
-     */
+
     useEffect(() => {
         const handleKeyDown = (event) => {
             if (event.key === "Escape") {
@@ -383,7 +358,7 @@ const Header = () => {
             }
             `}
         >
-            {/* Background effects */}
+
             <div className="pointer-events-none absolute inset-0 overflow-hidden">
                 <div className="absolute -left-20 -top-28 h-52 w-52 rounded-full bg-pink-600/10 blur-[100px]" />
                 <div className="absolute left-1/2 -top-32 h-56 w-56 -translate-x-1/2 rounded-full bg-purple-600/10 blur-[110px]" />
@@ -395,7 +370,6 @@ const Header = () => {
             <div className="relative mx-auto max-w-[1600px] px-4 sm:px-6 xl:px-10">
                 <div className="flex h-[78px] items-center justify-between gap-5">
 
-                    {/* Logo */}
                     <a
                         href="#dashboard"
                         onClick={closeNavigation}
@@ -430,17 +404,12 @@ const Header = () => {
                         </div>
                     </a>
 
-                    {/* Desktop navigation */}
-                    <nav
-                        aria-label="Main navigation"
-                        className="hidden flex-1 items-center justify-center xl:flex"
-                    >
+                    <nav aria-label="Main navigation" className="hidden flex-1 items-center justify-center xl:flex">
                         <div className="flex items-center gap-1 rounded-2xl border border-white/[0.07] bg-white/[0.025] p-1.5">
                             {primaryNavigation.map((item) =>
                                 renderNavigationItem(item)
                             )}
 
-                            {/* More Pages */}
                             <div ref={moreRef} className="relative">
                                 <button
                                     type="button"
@@ -543,7 +512,6 @@ const Header = () => {
                         </div>
                     </nav>
 
-                    {/* Desktop actions */}
                     <div className="hidden shrink-0 items-center gap-3 lg:flex">
                         <div
                             title="Brainwave interface"
@@ -576,14 +544,10 @@ const Header = () => {
                         </a>
                     </div>
 
-                    {/* Mobile menu button */}
                     <button
                         type="button"
                         onClick={toggleNavigation}
-                        aria-label={
-                            openNavigation
-                                ? "Close navigation"
-                                : "Open navigation"
+                        aria-label={openNavigation ? "Close navigation" : "Open navigation"
                         }
                         aria-expanded={openNavigation}
                         aria-controls="brainwave-mobile-navigation"
@@ -598,23 +562,18 @@ const Header = () => {
                 </div>
             </div>
 
-            {/* Mobile navigation */}
             <div
                 id="brainwave-mobile-navigation"
                 aria-hidden={!openNavigation}
                 className={`
                     overflow-hidden border-t border-white/[0.07]
                     bg-[#080a12]/[0.98] transition-all duration-300 xl:hidden
-                    ${
-                    openNavigation
-                        ? "max-h-[85vh] opacity-100"
-                        : "pointer-events-none max-h-0 opacity-0"
+                    ${openNavigation ? "max-h-[85vh] opacity-100" : "pointer-events-none max-h-0 opacity-0"
                 }
                 `}
             >
                 <div className="max-h-[85vh] overflow-y-auto px-4 pb-6 pt-4 sm:px-6">
 
-                    {/* Mobile heading */}
                     <div className="mb-4 flex items-center justify-between rounded-2xl border border-purple-500/15 bg-gradient-to-r from-pink-500/[0.06] via-purple-500/[0.06] to-cyan-500/[0.06] p-4">
                         <div>
                             <p className="text-xs font-black uppercase tracking-wider text-white">
@@ -631,11 +590,7 @@ const Header = () => {
                         </div>
                     </div>
 
-                    {/* Primary mobile links */}
-                    <nav
-                        aria-label="Mobile navigation"
-                        className="rounded-2xl border border-white/[0.08] bg-[#10111d]/80 p-2"
-                    >
+                    <nav aria-label="Mobile navigation" className="rounded-2xl border border-white/[0.08] bg-[#10111d]/80 p-2">
                         <p className="px-4 pb-2 pt-2 text-[9px] font-black uppercase tracking-[0.2em] text-neutral-600">
                             Main sections
                         </p>
@@ -655,7 +610,6 @@ const Header = () => {
                         )}
                     </nav>
 
-                    {/* Mobile footer */}
                     <div className="mt-3 rounded-xl border border-purple-400/15 bg-purple-400/[0.04] px-4 py-3">
                         <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-neutral-500">
                             Brainwave Platform
