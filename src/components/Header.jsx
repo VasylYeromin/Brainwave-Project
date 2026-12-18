@@ -23,7 +23,6 @@ import {
     FaUsers,
     FaBook,
     FaChartLine,
-    FaCode,
     FaSyncAlt,
     FaUserCircle,
     FaLayerGroup,
@@ -36,13 +35,6 @@ import {
     enablePageScroll,
     disablePageScroll,
 } from "scroll-lock";
-
-/*
- * Brainwave navigation.
- *
- * IMPORTANT:
- * Each href must match the id of its corresponding section in App.jsx.
- */
 
 const navigation = [
     {
