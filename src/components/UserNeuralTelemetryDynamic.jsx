@@ -1434,7 +1434,6 @@ const UserNeuralTelemetryDynamic = () => {
         link.click();
         document.body.removeChild(link);
 
-        // Delay URL cleanup so the browser can begin the download.
         window.setTimeout(() => {
             URL.revokeObjectURL(url);
         }, 1000);
