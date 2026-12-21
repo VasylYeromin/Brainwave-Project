@@ -1452,10 +1452,8 @@ const UserNeuralTelemetryDynamic = () => {
     };
 
     return (
-        <section
-            id="telemetry"
-            className="relative overflow-hidden bg-[#070b13] px-4 py-20 text-slate-200 sm:px-6 lg:px-8"
-        >
+        <section id="telemetry" className="relative overflow-hidden bg-[#070b13] px-4 py-20 text-slate-200 sm:px-6 lg:px-8">
+
             <div className="mx-auto max-w-7xl">
 
                 <div className="mb-8">
@@ -1481,12 +1479,7 @@ const UserNeuralTelemetryDynamic = () => {
                         </div>
 
                         <div className="flex flex-wrap items-center gap-2">
-                            <button
-                                type="button"
-                                onClick={handleRefresh}
-                                disabled={isRefreshing}
-                                className="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-[#101827] px-4 py-3 text-xs font-semibold text-slate-300 transition-colors hover:border-cyan-500/40 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
-                            >
+                            <button type="button" onClick={handleRefresh} disabled={isRefreshing} className="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-[#101827] px-4 py-3 text-xs font-semibold text-slate-300 transition-colors hover:border-cyan-500/40 hover:text-white disabled:cursor-not-allowed disabled:opacity-50">
                                 <FiRefreshCw
                                     size={14}
                                     className={isRefreshing ? "animate-spin" : ""}
@@ -1737,9 +1730,7 @@ const UserNeuralTelemetryDynamic = () => {
                                             </p>
 
                                             <p className="mt-2 text-lg font-bold text-white">
-                                                {pageLoadTime !== null
-                                                    ? `${pageLoadTime} ms`
-                                                    : "N/A"}
+                                                {pageLoadTime !== null ? `${pageLoadTime} ms` : "N/A"}
                                             </p>
                                         </div>
                                     </div>
@@ -1787,11 +1778,7 @@ const UserNeuralTelemetryDynamic = () => {
                                 title="Application sessions"
                                 description="Browse sessions received from the backend and inspect their activity."
                             >
-                                <button
-                                    type="button"
-                                    onClick={handleExportUsers}
-                                    className="inline-flex items-center gap-2 rounded-xl border border-slate-700 px-4 py-2.5 text-xs font-semibold text-slate-300 transition-colors hover:border-cyan-500/40 hover:text-cyan-300"
-                                >
+                                <button type="button" onClick={handleExportUsers} className="inline-flex items-center gap-2 rounded-xl border border-slate-700 px-4 py-2.5 text-xs font-semibold text-slate-300 transition-colors hover:border-cyan-500/40 hover:text-cyan-300">
                                     <FiDownload size={14} />
                                     Export CSV
                                 </button>
@@ -1879,10 +1866,7 @@ const UserNeuralTelemetryDynamic = () => {
                                             formatTime(selectedUser.lastActive)
                                         ]
                                     ].map(([label, value]) => (
-                                        <div
-                                            key={label}
-                                            className="rounded-xl border border-slate-800 bg-[#0d1727] p-4"
-                                        >
+                                        <div key={label} className="rounded-xl border border-slate-800 bg-[#0d1727] p-4">
                                             <p className="text-[10px] text-slate-500">
                                                 {label}
                                             </p>

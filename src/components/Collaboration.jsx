@@ -17,6 +17,9 @@ import {
     FaChevronDown,
     FaCheck,
     FaPuzzlePiece,
+    FaCubes,
+    FaRegLightbulb,
+    FaSitemap,
 } from "react-icons/fa";
 
 import service from "../assets/services/service-1.png";
@@ -34,12 +37,17 @@ const aiModels = [
             "A conversational AI assistant designed to support writing, programming, research, reasoning and everyday problem-solving.",
         bestFor:
             "Developing ideas, explaining complex topics, writing content and exploring programming solutions.",
-        capabilities: ["Writing", "Coding", "Reasoning", "Analysis"],
+        capabilities: [
+            "Writing",
+            "Coding",
+            "Reasoning",
+            "Analysis",
+        ],
         gradient: "from-pink-500 to-rose-600",
         soft: "bg-pink-500/10",
         border: "border-pink-400/30",
         text: "text-pink-300",
-        glow: "shadow-[0_0_30px_rgba(236,72,153,0.12)]",
+        accent: "bg-pink-400",
     },
     {
         id: "gemini",
@@ -51,12 +59,17 @@ const aiModels = [
             "An AI assistant developed to work with different types of information and support research, reasoning and content analysis.",
         bestFor:
             "Exploring information, working with supported media formats and analyzing complex topics.",
-        capabilities: ["Research", "Vision", "Reasoning", "Analysis"],
+        capabilities: [
+            "Research",
+            "Vision",
+            "Reasoning",
+            "Analysis",
+        ],
         gradient: "from-cyan-500 to-blue-600",
         soft: "bg-cyan-500/10",
         border: "border-cyan-400/30",
         text: "text-cyan-300",
-        glow: "shadow-[0_0_30px_rgba(34,211,238,0.12)]",
+        accent: "bg-cyan-400",
     },
     {
         id: "copilot",
@@ -68,12 +81,17 @@ const aiModels = [
             "An AI assistant that supports software development through code suggestions, explanations and programming workflow assistance.",
         bestFor:
             "Understanding code, investigating errors and improving everyday development workflows.",
-        capabilities: ["Programming", "Debugging", "Refactoring", "Productivity"],
+        capabilities: [
+            "Programming",
+            "Debugging",
+            "Refactoring",
+            "Productivity",
+        ],
         gradient: "from-emerald-500 to-green-600",
         soft: "bg-emerald-500/10",
         border: "border-emerald-400/30",
         text: "text-emerald-300",
-        glow: "shadow-[0_0_30px_rgba(52,211,153,0.12)]",
+        accent: "bg-emerald-400",
     },
 ];
 
@@ -202,6 +220,7 @@ const features = [
         ],
         color: "text-amber-300",
         soft: "bg-amber-400/10",
+        category: "Productivity",
     },
     {
         id: "analysis",
@@ -217,6 +236,7 @@ const features = [
         ],
         color: "text-cyan-300",
         soft: "bg-cyan-400/10",
+        category: "Research",
     },
     {
         id: "creative",
@@ -232,6 +252,7 @@ const features = [
         ],
         color: "text-pink-300",
         soft: "bg-pink-400/10",
+        category: "Creativity",
     },
     {
         id: "development",
@@ -247,6 +268,7 @@ const features = [
         ],
         color: "text-emerald-300",
         soft: "bg-emerald-400/10",
+        category: "Development",
     },
     {
         id: "architecture",
@@ -262,6 +284,7 @@ const features = [
         ],
         color: "text-purple-300",
         soft: "bg-purple-400/10",
+        category: "Architecture",
     },
     {
         id: "security",
@@ -277,20 +300,27 @@ const features = [
         ],
         color: "text-blue-300",
         soft: "bg-blue-400/10",
+        category: "Security",
     },
 ];
 
-const SectionHeading = ({ eyebrow, title, description }) => (
+const SectionHeading = ({eyebrow, title, description, number}) => (
     <div className="mb-10 sm:mb-14">
-        <div className="mb-4 flex items-center gap-3">
-            <span className="h-px w-8 bg-purple-400" />
+        <div className="mb-4 flex flex-wrap items-center gap-3">
+            {number && (
+                <span className="rounded-md border border-purple-400/20 bg-purple-500/10 px-2.5 py-1 text-[10px] font-bold tracking-wider text-purple-300">
+                    {number}
+                </span>
+            )}
 
-            <p className="text-[10px] font-bold uppercase tracking-[0.28em] text-purple-300">
+            <span className="h-px w-7 bg-purple-400/70" />
+
+            <p className="text-[10px] font-bold uppercase tracking-[0.25em] text-purple-300">
                 {eyebrow}
             </p>
         </div>
 
-        <div className="grid gap-5 lg:grid-cols-[1fr_0.8fr] lg:items-end">
+        <div className="grid gap-5 lg:grid-cols-[1fr_0.75fr] lg:items-end">
             <h2 className="max-w-3xl text-3xl font-black leading-tight tracking-tight text-white sm:text-4xl lg:text-5xl">
                 {title}
                 <span className="text-purple-400">.</span>
@@ -304,7 +334,17 @@ const SectionHeading = ({ eyebrow, title, description }) => (
 );
 
 const SmallLabel = ({ children }) => (
-    <span className="inline-flex items-center rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-[9px] font-bold uppercase tracking-[0.16em] text-slate-400">
+    <span className="inline-flex items-center rounded-lg border border-white/10 bg-white/[0.04] px-3 py-1.5 text-[9px] font-bold uppercase tracking-[0.15em] text-slate-400">
+        {children}
+    </span>
+);
+
+const CapabilityTag = ({ children, active = false }) => (
+    <span
+        className={`rounded-lg border px-3 py-2 text-[10px] font-semibold transition ${
+            active ? "border-purple-400/30 bg-purple-500/10 text-purple-200" : "border-white/[0.08] bg-white/[0.025] text-slate-400"
+        }`}
+    >
         {children}
     </span>
 );
@@ -314,41 +354,57 @@ const Collaboration = () => {
     const [expandedFeature, setExpandedFeature] = useState(null);
     const [expandedVersion, setExpandedVersion] = useState(null);
 
-    const selectedModel = aiModels.find((model) => model.id === selectedModelId) || aiModels[0];
+    const selectedModel =
+        aiModels.find((model) => model.id === selectedModelId) ||
+        aiModels[0];
+
+    const handleModelSelect = (id) => {
+        setSelectedModelId(id);
+    };
+
+    const toggleFeature = (id) => {
+        setExpandedFeature((current) =>
+            current === id ? null : id
+        );
+    };
+
+    const toggleVersion = (id) => {
+        setExpandedVersion((current) =>
+            current === id ? null : id
+        );
+    };
 
     return (
-        <Section id="collaboration" className="relative min-h-screen overflow-hidden bg-[#05030c] px-4 py-24 text-white sm:px-6 lg:py-28">
+        <Section id="collaboration" className="relative min-h-screen overflow-hidden bg-[#070611] px-4 py-24 text-white sm:px-6 lg:py-28">
 
             <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-                <div className="absolute -left-52 top-20 h-[500px] w-[500px] rounded-full bg-purple-600/[0.13] blur-[150px]" />
+                <div className="absolute -left-52 top-20 h-[480px] w-[480px] rounded-full bg-purple-600/[0.10] blur-[150px]" />
 
-                <div className="absolute -right-52 top-[850px] h-[500px] w-[500px] rounded-full bg-cyan-500/[0.09] blur-[150px]" />
+                <div className="absolute -right-52 top-[1000px] h-[480px] w-[480px] rounded-full bg-cyan-500/[0.07] blur-[150px]" />
 
-                <div className="absolute -left-48 top-[1900px] h-[500px] w-[500px] rounded-full bg-pink-600/[0.08] blur-[150px]" />
+                <div className="absolute -left-48 top-[2200px] h-[450px] w-[450px] rounded-full bg-pink-600/[0.06] blur-[150px]" />
 
-                <div className="absolute inset-0 bg-[linear-gradient(rgba(168,85,247,0.025)_1px,transparent_1px),linear-gradient(90deg,rgba(168,85,247,0.025)_1px,transparent_1px)] bg-[size:60px_60px] [mask-image:linear-gradient(to_bottom,black,transparent_85%)]" />
-
-                <div className="absolute inset-0 bg-gradient-to-b from-transparent via-[#080513]/20 to-[#05030c]" />
+                <div className="absolute inset-0 bg-[linear-gradient(rgba(168,85,247,0.025)_1px,transparent_1px),linear-gradient(90deg,rgba(168,85,247,0.025)_1px,transparent_1px)] bg-[size:64px_64px] [mask-image:linear-gradient(to_bottom,black,transparent_80%)]" />
             </div>
 
             <div className="relative mx-auto max-w-7xl">
 
-                <header className="mb-28 grid items-center gap-14 lg:mb-36 lg:grid-cols-[1.05fr_0.95fr]">
+                <header className="mb-24 grid items-center gap-14 lg:mb-32 lg:grid-cols-[1.05fr_0.95fr]">
 
                     <div>
-                        <div className="mb-7 inline-flex items-center gap-3 rounded-full border border-purple-400/25 bg-purple-500/[0.08] px-4 py-2.5">
+                        <div className="mb-7 inline-flex items-center gap-3 rounded-full border border-purple-400/20 bg-purple-500/[0.07] px-4 py-2.5">
                             <span className="relative flex h-2 w-2">
-                                <span className="absolute h-full w-full animate-ping rounded-full bg-purple-400 opacity-50" />
+                                <span className="absolute h-full w-full animate-ping rounded-full bg-purple-400 opacity-40" />
                                 <span className="relative h-2 w-2 rounded-full bg-purple-400" />
                             </span>
 
                             <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-purple-200">
-                                Brainwave / Collaboration
+                                Brainwave / Collaboration Hub
                             </span>
                         </div>
 
                         <p className="mb-5 text-xs font-semibold uppercase tracking-[0.25em] text-slate-500">
-                            Explore the intelligence ecosystem
+                            Artificial intelligence ecosystem
                         </p>
 
                         <h1 className="max-w-3xl text-4xl font-black leading-[1.08] tracking-tight text-white sm:text-6xl xl:text-7xl">
@@ -359,25 +415,20 @@ const Collaboration = () => {
                         </h1>
 
                         <p className="mt-7 max-w-xl text-base leading-8 text-slate-400 sm:text-lg">
-                            Discover AI assistants, explore their capabilities
-                            and find new ways to approach everyday tasks,
-                            creative projects and software development.
+                            Discover AI assistants, explore their
+                            capabilities and find new ways to approach
+                            everyday tasks, creative projects and
+                            software development.
                         </p>
 
                         <div className="mt-9 flex flex-wrap gap-3">
-                            <a
-                                href="#ai-models"
-                                className="group inline-flex items-center gap-3 rounded-xl bg-gradient-to-r from-purple-600 to-pink-600 px-6 py-4 text-sm font-bold text-white shadow-[0_0_25px_rgba(168,85,247,0.22)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_0_35px_rgba(168,85,247,0.4)] focus:outline-none focus:ring-2 focus:ring-purple-300"
-                            >
+                            <a href="#ai-models" className="group inline-flex items-center gap-3 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 px-6 py-4 text-sm font-bold text-white shadow-lg shadow-purple-900/20 transition duration-300 hover:-translate-y-1 hover:from-purple-500 hover:to-indigo-500 focus:outline-none focus:ring-2 focus:ring-purple-300">
                                 Explore AI assistants
 
                                 <FaArrowRight className="text-xs transition-transform group-hover:translate-x-1" />
                             </a>
 
-                            <a
-                                href="#platform-features"
-                                className="inline-flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.04] px-6 py-4 text-sm font-bold text-slate-200 transition hover:border-purple-400/40 hover:bg-purple-500/[0.08] focus:outline-none focus:ring-2 focus:ring-purple-300"
-                            >
+                            <a href="#platform-features" className="inline-flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.035] px-6 py-4 text-sm font-bold text-slate-200 transition hover:border-purple-400/40 hover:bg-purple-500/[0.08] focus:outline-none focus:ring-2 focus:ring-purple-300">
                                 Discover capabilities
                             </a>
                         </div>
@@ -393,7 +444,6 @@ const Collaboration = () => {
                                 Modular workspace concept
                             </span>
                         </div>
-
 
                         <div className="mt-12 grid max-w-lg grid-cols-3 border-t border-white/[0.08] pt-7">
                             <div>
@@ -425,11 +475,8 @@ const Collaboration = () => {
                         </div>
                     </div>
 
-
                     <div className="relative mx-auto w-full max-w-lg">
-                        <div aria-hidden="true" className="absolute -inset-5 rounded-[35px] bg-gradient-to-br from-pink-500/20 via-purple-500/15 to-cyan-500/20 blur-2xl" />
-
-                        <div className="relative overflow-hidden rounded-[28px] border border-white/10 bg-[#0b0815]/95 shadow-[0_0_50px_rgba(168,85,247,0.12)] backdrop-blur-2xl">
+                        <div className="relative overflow-hidden rounded-[28px] border border-white/10 bg-[#0c0a18] shadow-2xl shadow-purple-950/20">
 
                             <div className="flex items-center justify-between border-b border-white/[0.07] px-5 py-5 sm:px-6">
                                 <div className="flex items-center gap-3">
@@ -439,16 +486,15 @@ const Collaboration = () => {
 
                                     <div>
                                         <p className="text-sm font-bold text-white">
-                                            AI explorer
+                                            AI Explorer
                                         </p>
-
                                         <p className="mt-1 text-[11px] text-slate-500">
-                                            Compare assistant capabilities
+                                            Assistant comparison interface
                                         </p>
                                     </div>
                                 </div>
 
-                                <SmallLabel>Interactive preview</SmallLabel>
+                                <SmallLabel>Interactive</SmallLabel>
                             </div>
 
                             <div className="p-5 sm:p-6">
@@ -464,26 +510,21 @@ const Collaboration = () => {
 
                                 <div className="space-y-3">
                                     {aiModels.map((model) => {
-                                        const active =
-                                            model.id === selectedModelId;
+                                        const active = model.id === selectedModelId;
 
                                         return (
                                             <button
                                                 key={model.id}
                                                 type="button"
                                                 onClick={() =>
-                                                    setSelectedModelId(model.id)
+                                                    handleModelSelect(model.id)
                                                 }
                                                 aria-pressed={active}
                                                 className={`group flex w-full items-center gap-4 rounded-2xl border p-4 text-left transition duration-300 focus:outline-none focus:ring-2 focus:ring-purple-400/50 ${
-                                                    active
-                                                        ? `${model.border} ${model.soft} ${model.glow}`
-                                                        : "border-white/[0.07] bg-white/[0.015] hover:border-white/20 hover:bg-white/[0.04]"
+                                                    active ? `${model.border} ${model.soft}` : "border-white/[0.07] bg-white/[0.015] hover:border-white/20 hover:bg-white/[0.04]"
                                                 }`}
                                             >
-                                                <div
-                                                    className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${model.gradient} text-lg text-white shadow-lg transition group-hover:scale-105`}
-                                                >
+                                                <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${model.gradient} text-lg text-white shadow-lg transition group-hover:scale-105`}>
                                                     {model.icon}
                                                 </div>
 
@@ -515,16 +556,13 @@ const Collaboration = () => {
                                     })}
                                 </div>
 
-
-                                <div aria-live="polite" className="mt-5 rounded-2xl border border-white/[0.08] bg-gradient-to-br from-white/[0.06] to-transparent p-5">
+                                <div aria-live="polite" className="mt-5 rounded-2xl border border-white/[0.08] bg-gradient-to-br from-white/[0.055] to-transparent p-5">
                                     <div className="flex items-center justify-between gap-3">
                                         <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500">
                                             Selected assistant
                                         </span>
 
-                                        <span
-                                            className={`text-xs font-bold ${selectedModel.text}`}
-                                        >
+                                        <span className={`text-xs font-bold ${selectedModel.text}`}>
                                             {selectedModel.provider}
                                         </span>
                                     </div>
@@ -540,12 +578,12 @@ const Collaboration = () => {
                                     <div className="mt-4 flex flex-wrap gap-2">
                                         {selectedModel.capabilities.map(
                                             (capability) => (
-                                                <span
+                                                <CapabilityTag
                                                     key={capability}
-                                                    className="rounded-lg border border-white/10 bg-black/25 px-2.5 py-1.5 text-[10px] font-semibold text-slate-300"
+                                                    active
                                                 >
                                                     {capability}
-                                                </span>
+                                                </CapabilityTag>
                                             )
                                         )}
                                     </div>
@@ -564,45 +602,58 @@ const Collaboration = () => {
 
                 <section className="mb-28" aria-labelledby="overview-heading">
                     <SectionHeading
+                        number="01"
                         eyebrow="Platform overview"
                         title="One workspace. Multiple possibilities."
                         description="A concise overview of the AI platforms, development concepts and capabilities presented in Brainwave."
                     />
 
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                        {overviewItems.map((item) => (
-                            <article key={item.label} className="group relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0c0917]/90 p-6 transition duration-300 hover:-translate-y-1 hover:border-purple-400/30 hover:shadow-[0_0_30px_rgba(168,85,247,0.08)]">
-                                <div className="flex items-start justify-between">
-                                    <div>
-                                        <p className="text-4xl font-black tracking-tight text-white">
-                                            {item.value}
-                                        </p>
-
-                                        <h3 className="mt-3 text-sm font-bold text-slate-200">
-                                            {item.label}
-                                        </h3>
-
-                                        <p className="mt-2 text-xs text-slate-500">
-                                            {item.description}
-                                        </p>
-                                    </div>
+                        {overviewItems.map((item, index) => (
+                            <article
+                                key={item.label}
+                                className="group relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0d0b19] p-6 transition duration-300 hover:-translate-y-1 hover:border-purple-400/30"
+                            >
+                                <div className="mb-6 flex items-start justify-between">
+                                    <span className="text-[10px] font-bold tracking-[0.18em] text-slate-600">
+                                        OVERVIEW / 0{index + 1}
+                                    </span>
 
                                     <div
-                                        className={`flex h-12 w-12 items-center justify-center rounded-xl ${item.soft} ${item.color} text-lg transition group-hover:scale-110`}
+                                        className={`flex h-11 w-11 items-center justify-center rounded-xl ${item.soft} ${item.color} text-lg transition group-hover:scale-110`}
                                     >
                                         {item.icon}
                                     </div>
                                 </div>
 
-                                <div className="absolute -bottom-8 -right-8 h-24 w-24 rounded-full bg-purple-500/[0.04] blur-2xl transition group-hover:bg-purple-500/[0.12]" />
+                                <p className="text-4xl font-black tracking-tight text-white">
+                                    {item.value}
+                                </p>
+
+                                <h3 className="mt-3 text-sm font-bold text-slate-200">
+                                    {item.label}
+                                </h3>
+
+                                <p className="mt-2 text-xs leading-6 text-slate-500">
+                                    {item.description}
+                                </p>
+
+                                <div className="mt-6 h-px w-full bg-white/[0.06]">
+                                    <div
+                                        className={`h-px w-1/3 ${item.color.replace(
+                                            "text-",
+                                            "bg-"
+                                        )}`}
+                                    />
+                                </div>
                             </article>
                         ))}
                     </div>
                 </section>
 
                 <section id="ai-models" aria-labelledby="models-heading" className="mb-28 scroll-mt-28">
-
                     <SectionHeading
+                        number="02"
                         eyebrow="AI platforms"
                         title="Choose your AI assistant."
                         description="Explore different AI platforms and compare their general areas of application and key capabilities."
@@ -618,20 +669,16 @@ const Collaboration = () => {
                                     key={model.id}
                                     type="button"
                                     onClick={() =>
-                                        setSelectedModelId(model.id)
+                                        handleModelSelect(model.id)
                                     }
                                     aria-pressed={active}
-                                    className={`group relative flex h-full flex-col overflow-hidden rounded-3xl border p-6 text-left transition duration-300 hover:-translate-y-2 focus:outline-none focus:ring-2 focus:ring-purple-400/50 sm:p-7 ${
-                                        active
-                                            ? `${model.border} bg-[#100b1c] ${model.glow}`
-                                            : "border-white/[0.08] bg-[#0c0917]/90 hover:border-white/20"
+                                    className={`group relative flex h-full flex-col overflow-hidden rounded-3xl border p-6 text-left transition duration-300 hover:-translate-y-1 focus:outline-none focus:ring-2 focus:ring-purple-400/50 sm:p-7 ${
+                                        active ? `${model.border} bg-[#100d1d]` : "border-white/[0.08] bg-[#0d0b19] hover:border-white/20"
                                     }`}
                                 >
                                     <div
                                         className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${model.gradient} transition-opacity ${
-                                            active
-                                                ? "opacity-100"
-                                                : "opacity-0 group-hover:opacity-100"
+                                            active ? "opacity-100" : "opacity-0 group-hover:opacity-100"
                                         }`}
                                     />
 
@@ -644,9 +691,7 @@ const Collaboration = () => {
 
                                         <span
                                             className={`rounded-full border px-3 py-1.5 text-[9px] font-bold uppercase tracking-wider ${
-                                                active
-                                                    ? `${model.border} ${model.text} bg-black/20`
-                                                    : "border-white/10 text-slate-500"
+                                                active ? `${model.border} ${model.text} bg-black/20` : "border-white/10 text-slate-500"
                                             }`}
                                         >
                                             {active ? "Selected" : "Explore"}
@@ -673,12 +718,12 @@ const Collaboration = () => {
                                         <div className="flex flex-wrap gap-2">
                                             {model.capabilities.map(
                                                 (capability) => (
-                                                    <span
+                                                    <CapabilityTag
                                                         key={capability}
-                                                        className="rounded-lg border border-white/[0.08] bg-black/20 px-3 py-2 text-[10px] font-medium text-slate-400"
+                                                        active={active}
                                                     >
                                                         {capability}
-                                                    </span>
+                                                    </CapabilityTag>
                                                 )
                                             )}
                                         </div>
@@ -689,9 +734,7 @@ const Collaboration = () => {
                                             {model.category}
                                         </span>
 
-                                        <span
-                                            className={`flex items-center gap-2 text-xs font-bold ${model.text}`}
-                                        >
+                                        <span className={`flex items-center gap-2 text-xs font-bold ${model.text}`}>
                                             View details
                                             <FaArrowRight className="transition-transform group-hover:translate-x-1" />
                                         </span>
@@ -701,8 +744,7 @@ const Collaboration = () => {
                         })}
                     </div>
 
-
-                    <div aria-live="polite" className="mt-7 overflow-hidden rounded-3xl border border-purple-400/20 bg-[#0c0917]/90">
+                    <div aria-live="polite" className="mt-7 overflow-hidden rounded-3xl border border-purple-400/20 bg-[#0d0b19]">
                         <div className="grid gap-6 p-6 sm:p-8 lg:grid-cols-[1fr_auto] lg:items-center">
                             <div className="flex items-start gap-4">
                                 <div
@@ -747,10 +789,10 @@ const Collaboration = () => {
                     </div>
                 </section>
 
-
                 <section id="ai-versions" aria-labelledby="versions-heading" className="mb-28 scroll-mt-28">
 
                     <SectionHeading
+                        number="03"
                         eyebrow="Platform development"
                         title="Explore the generations."
                         description="Different conceptual directions illustrating how the Brainwave platform can evolve and adapt to changing requirements."
@@ -762,10 +804,7 @@ const Collaboration = () => {
                                 expandedVersion === version.id;
 
                             return (
-                                <article
-                                    key={version.id}
-                                    className="group overflow-hidden rounded-3xl border border-white/[0.08] bg-[#0c0917]/95 transition duration-300 hover:-translate-y-1 hover:border-purple-400/30 hover:shadow-[0_0_30px_rgba(168,85,247,0.08)]"
-                                >
+                                <article key={version.id} className="group overflow-hidden rounded-3xl border border-white/[0.08] bg-[#0d0b19] transition duration-300 hover:-translate-y-1 hover:border-purple-400/30">
                                     <div className="relative h-56 overflow-hidden sm:h-64">
                                         <img
                                             src={version.image}
@@ -774,7 +813,7 @@ const Collaboration = () => {
                                             className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
                                         />
 
-                                        <div className="absolute inset-0 bg-gradient-to-t from-[#08050f] via-[#08050f]/30 to-transparent" />
+                                        <div className="absolute inset-0 bg-gradient-to-t from-[#080611] via-[#080611]/35 to-transparent" />
 
                                         <div className="absolute left-5 top-5 flex flex-wrap gap-2">
                                             <span className="rounded-lg border border-white/15 bg-black/60 px-3 py-1.5 text-[9px] font-black tracking-[0.15em] text-white backdrop-blur-md">
@@ -787,9 +826,7 @@ const Collaboration = () => {
                                         </div>
 
                                         <div className="absolute bottom-5 left-5 right-5">
-                                            <p
-                                                className={`text-xs font-bold ${version.color}`}
-                                            >
+                                            <p className={`text-xs font-bold ${version.color}`}>
                                                 {version.subtitle}
                                             </p>
 
@@ -821,11 +858,7 @@ const Collaboration = () => {
                                         <button
                                             type="button"
                                             onClick={() =>
-                                                setExpandedVersion(
-                                                    expanded
-                                                        ? null
-                                                        : version.id
-                                                )
+                                                toggleVersion(version.id)
                                             }
                                             aria-expanded={expanded}
                                             className="mt-6 flex w-full items-center justify-between border-t border-white/[0.07] pt-5 text-left text-sm font-bold text-slate-300 transition hover:text-white focus:outline-none focus:ring-2 focus:ring-purple-400/40"
@@ -834,9 +867,7 @@ const Collaboration = () => {
 
                                             <FaChevronDown
                                                 className={`text-xs transition-transform duration-300 ${
-                                                    expanded
-                                                        ? "rotate-180 text-purple-300"
-                                                        : "text-slate-500"
+                                                    expanded ? "rotate-180 text-purple-300" : "text-slate-500"
                                                 }`}
                                             />
                                         </button>
@@ -867,16 +898,21 @@ const Collaboration = () => {
                         })}
                     </div>
 
-                    <p className="mt-6 text-xs leading-6 text-slate-600">
-                        The generation labels represent conceptual development
-                        directions within the project and do not indicate
-                        official software releases.
-                    </p>
+                    <div className="mt-6 flex items-start gap-3 rounded-xl border border-white/[0.06] bg-white/[0.02] p-4">
+                        <FaLightbulb className="mt-0.5 shrink-0 text-amber-300" />
+
+                        <p className="text-xs leading-6 text-slate-500">
+                            The generation labels represent conceptual
+                            development directions within the project and do
+                            not indicate official software releases.
+                        </p>
+                    </div>
                 </section>
 
-
                 <section id="platform-features" aria-labelledby="features-heading" className="scroll-mt-28">
+
                     <SectionHeading
+                        number="04"
                         eyebrow="Core capabilities"
                         title="Designed for better workflows."
                         description="Explore the main areas where AI assistance and modular application design can support everyday activities."
@@ -890,49 +926,43 @@ const Collaboration = () => {
                             return (
                                 <article
                                     key={feature.id}
-                                    className={`group relative overflow-hidden rounded-2xl border bg-[#0c0917]/90 p-6 transition duration-300 hover:-translate-y-1 hover:border-white/20 ${
-                                        expanded
-                                            ? "border-white/20"
-                                            : "border-white/[0.08]"
+                                    className={`group relative overflow-hidden rounded-2xl border bg-[#0d0b19] p-6 transition duration-300 hover:-translate-y-1 hover:border-white/20 ${
+                                        expanded ? "border-white/20" : "border-white/[0.08]"
                                     }`}
                                 >
-                                    <div className="flex items-start gap-4">
+                                    <div className="flex items-start justify-between gap-4">
                                         <div
                                             className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] ${feature.soft} ${feature.color} text-lg transition group-hover:scale-105`}
                                         >
                                             {feature.icon}
                                         </div>
 
-                                        <div>
-                                            <p className="text-[9px] font-bold uppercase tracking-[0.18em] text-slate-600">
-                                                Capability {feature.number}
-                                            </p>
-
-                                            <h3 className="mt-2 text-lg font-bold text-white">
-                                                {feature.title}
-                                            </h3>
-                                        </div>
+                                        <span className="rounded-lg border border-white/[0.07] bg-white/[0.025] px-2.5 py-1.5 text-[9px] font-bold uppercase tracking-wider text-slate-500">
+                                            {feature.category}
+                                        </span>
                                     </div>
 
-                                    <p className="mt-5 text-sm leading-7 text-slate-400">
+                                    <p className="mt-6 text-[9px] font-bold uppercase tracking-[0.18em] text-slate-600">
+                                        Capability {feature.number}
+                                    </p>
+
+                                    <h3 className="mt-2 text-lg font-bold text-white">
+                                        {feature.title}
+                                    </h3>
+
+                                    <p className="mt-4 text-sm leading-7 text-slate-400">
                                         {feature.description}
                                     </p>
 
                                     <button
                                         type="button"
                                         onClick={() =>
-                                            setExpandedFeature(
-                                                expanded
-                                                    ? null
-                                                    : feature.id
-                                            )
+                                            toggleFeature(feature.id)
                                         }
                                         aria-expanded={expanded}
                                         className={`mt-6 flex w-full items-center justify-between border-t border-white/[0.07] pt-5 text-left text-xs font-bold ${feature.color} transition hover:text-white focus:outline-none focus:ring-2 focus:ring-purple-400/40`}
                                     >
-                                        {expanded
-                                            ? "Show less"
-                                            : "Explore applications"}
+                                        {expanded ? "Show less" : "Explore applications"}
 
                                         <FaChevronDown
                                             className={`text-[10px] transition-transform duration-300 ${
@@ -963,19 +993,124 @@ const Collaboration = () => {
                     </div>
                 </section>
 
+                <section className="mt-28">
+                    <div className="mb-10">
+                        <div className="mb-4 flex items-center gap-3">
+                            <span className="h-px w-7 bg-cyan-400/70" />
+
+                            <p className="text-[10px] font-bold uppercase tracking-[0.25em] text-cyan-300">
+                                Integration approach
+                            </p>
+                        </div>
+
+                        <h2 className="max-w-3xl text-3xl font-black leading-tight text-white sm:text-4xl">
+                            A modular foundation for
+                            <span className="text-cyan-300">
+                                {" "}collaboration.
+                            </span>
+                        </h2>
+
+                        <p className="mt-5 max-w-2xl text-sm leading-7 text-slate-400">
+                            Brainwave is organized around a modular
+                            application concept. Individual interface
+                            components and service integrations can be
+                            developed and maintained as separate parts
+                            of the platform.
+                        </p>
+                    </div>
+
+                    <div className="grid gap-4 lg:grid-cols-3">
+                        <article className="rounded-2xl border border-white/[0.08] bg-[#0d0b19] p-6">
+                            <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-xl bg-purple-500/10 text-lg text-purple-300">
+                                <FaCubes />
+                            </div>
+
+                            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                                Layer 01
+                            </p>
+
+                            <h3 className="mt-2 text-lg font-bold text-white">
+                                User interface
+                            </h3>
+
+                            <p className="mt-3 text-sm leading-7 text-slate-400">
+                                React-based interface components provide
+                                navigation, interactive controls and
+                                consistent presentation of information.
+                            </p>
+                        </article>
+
+                        <article className="rounded-2xl border border-white/[0.08] bg-[#0d0b19] p-6">
+                            <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-xl bg-cyan-500/10 text-lg text-cyan-300">
+                                <FaSitemap />
+                            </div>
+
+                            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                                Layer 02
+                            </p>
+
+                            <h3 className="mt-2 text-lg font-bold text-white">
+                                Application services
+                            </h3>
+
+                            <p className="mt-3 text-sm leading-7 text-slate-400">
+                                Server-side application logic provides
+                                a place for data processing, application
+                                operations and integration management.
+                            </p>
+                        </article>
+
+                        <article className="rounded-2xl border border-white/[0.08] bg-[#0d0b19] p-6">
+                            <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-xl bg-pink-500/10 text-lg text-pink-300">
+                                <FaNetworkWired />
+                            </div>
+
+                            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                                Layer 03
+                            </p>
+
+                            <h3 className="mt-2 text-lg font-bold text-white">
+                                External services
+                            </h3>
+
+                            <p className="mt-3 text-sm leading-7 text-slate-400">
+                                External platforms can be integrated
+                                through appropriate interfaces and
+                                controlled service connections.
+                            </p>
+                        </article>
+                    </div>
+
+                    <div className="mt-5 rounded-2xl border border-cyan-400/15 bg-cyan-500/[0.035] p-5 sm:p-6">
+                        <div className="flex items-start gap-4">
+                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-cyan-500/10 text-cyan-300">
+                                <FaRegLightbulb />
+                            </div>
+
+                            <div>
+                                <h3 className="text-sm font-bold text-white">
+                                    Architecture note
+                                </h3>
+
+                                <p className="mt-2 text-xs leading-6 text-slate-400">
+                                    This diagrammatic overview describes
+                                    the intended modular organization of
+                                    the application. The AI assistant
+                                    cards above are informational and
+                                    do not represent active API
+                                    integrations.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
 
                 <section className="mt-28">
-                    <div className="group relative overflow-hidden rounded-3xl border border-purple-400/20 bg-gradient-to-br from-[#190b2c] via-[#0c0918] to-[#07131c] p-7 transition duration-500 hover:border-purple-300/40 sm:p-10 lg:p-12">
+                    <div className="group relative overflow-hidden rounded-3xl border border-purple-400/20 bg-gradient-to-br from-[#190d2b] via-[#0d0b19] to-[#08131b] p-7 transition duration-500 hover:border-purple-300/35 sm:p-10 lg:p-12">
 
-                        <div
-                            aria-hidden="true"
-                            className="pointer-events-none absolute -right-20 -top-32 h-96 w-96 rounded-full bg-purple-500/20 blur-[110px] transition duration-700 group-hover:bg-purple-500/30"
-                        />
+                        <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-32 h-96 w-96 rounded-full bg-purple-500/15 blur-[110px]" />
 
-                        <div
-                            aria-hidden="true"
-                            className="pointer-events-none absolute -bottom-32 -left-20 h-80 w-80 rounded-full bg-pink-500/10 blur-[100px]"
-                        />
+                        <div aria-hidden="true" className="pointer-events-none absolute -bottom-32 -left-20 h-80 w-80 rounded-full bg-cyan-500/[0.08] blur-[100px]" />
 
                         <div className="relative flex flex-col gap-8 lg:flex-row lg:items-center lg:justify-between">
                             <div className="max-w-2xl">
@@ -986,22 +1121,22 @@ const Collaboration = () => {
 
                                 <h2 className="text-3xl font-black leading-tight text-white sm:text-4xl">
                                     Think further.
-
                                     <span className="mt-2 block bg-gradient-to-r from-pink-400 via-purple-400 to-cyan-300 bg-clip-text text-transparent">
                                         Create something better.
                                     </span>
                                 </h2>
 
                                 <p className="mt-5 max-w-xl text-sm leading-7 text-slate-400 sm:text-base">
-                                    Explore different AI platforms, discover
-                                    useful capabilities and develop a workflow
-                                    that supports your goals.
+                                    Explore different AI platforms,
+                                    discover useful capabilities and
+                                    develop a workflow that supports
+                                    your goals.
                                 </p>
                             </div>
 
                             <a
                                 href="#ai-models"
-                                className="group/button inline-flex shrink-0 items-center justify-center gap-3 rounded-xl bg-gradient-to-r from-pink-600 via-purple-600 to-indigo-600 px-6 py-4 text-sm font-black text-white shadow-[0_0_25px_rgba(168,85,247,0.25)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_0_40px_rgba(168,85,247,0.4)] focus:outline-none focus:ring-2 focus:ring-purple-300"
+                                className="group/button inline-flex shrink-0 items-center justify-center gap-3 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 px-6 py-4 text-sm font-black text-white transition duration-300 hover:-translate-y-1 hover:from-purple-500 hover:to-indigo-500 focus:outline-none focus:ring-2 focus:ring-purple-300"
                             >
                                 Explore AI assistants
 
@@ -1010,7 +1145,6 @@ const Collaboration = () => {
                         </div>
                     </div>
                 </section>
-
 
                 <footer className="mt-14 border-t border-white/[0.07] pt-8">
                     <div className="flex flex-col items-center justify-between gap-6 sm:flex-row">
@@ -1030,28 +1164,16 @@ const Collaboration = () => {
                             </div>
                         </div>
 
-                        <nav
-                            aria-label="Collaboration page navigation"
-                            className="flex flex-wrap items-center justify-center gap-x-6 gap-y-3 text-xs font-medium text-slate-500"
-                        >
-                            <a
-                                href="#ai-models"
-                                className="transition hover:text-purple-300"
-                            >
+                        <nav aria-label="Collaboration page navigation" className="flex flex-wrap items-center justify-center gap-x-6 gap-y-3 text-xs font-medium text-slate-500">
+                            <a href="#ai-models" className="transition hover:text-purple-300">
                                 AI assistants
                             </a>
 
-                            <a
-                                href="#ai-versions"
-                                className="transition hover:text-purple-300"
-                            >
+                            <a href="#ai-versions" className="transition hover:text-purple-300">
                                 Generations
                             </a>
 
-                            <a
-                                href="#platform-features"
-                                className="transition hover:text-purple-300"
-                            >
+                            <a href="#platform-features" className="transition hover:text-purple-300">
                                 Capabilities
                             </a>
                         </nav>
