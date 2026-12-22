@@ -657,11 +657,7 @@ function OpenGL() {
             <header className="sticky top-0 z-40 border-b border-white/[0.07] bg-[#080c15]/90 backdrop-blur-2xl">
                 <div className="mx-auto flex max-w-[1800px] flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8">
 
-                    <a
-                        href="#openGL"
-                        className="group flex items-center gap-3"
-                        aria-label="Brainwave Network home"
-                    >
+                    <a href="#openGL" className="group flex items-center gap-3" aria-label="Brainwave Network home">
                         <div className="relative flex h-11 w-11 items-center justify-center rounded-2xl border border-cyan-400/20 bg-gradient-to-br from-cyan-400/20 to-blue-600/10 shadow-lg shadow-cyan-950/30 transition duration-300 group-hover:scale-105 group-hover:shadow-cyan-500/20">
                             <span className="text-2xl text-cyan-300">
                                 ⌘
@@ -685,6 +681,7 @@ function OpenGL() {
                     </a>
 
                     <div className="flex flex-wrap items-center gap-3">
+
                         <span className="hidden items-center gap-2 rounded-full border border-white/[0.07] bg-white/[0.025] px-3 py-2 text-[10px] text-slate-400 sm:inline-flex">
                             <span className="h-1.5 w-1.5 rounded-full bg-cyan-400" />
                             DIPLOMA PROJECT
@@ -694,9 +691,7 @@ function OpenGL() {
                             type="button"
                             onClick={handleToggleSimulation}
                             className={`inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-semibold transition ${
-                                isSimulating
-                                    ? "border-emerald-400/20 bg-emerald-400/[0.08] text-emerald-300 hover:bg-emerald-400/[0.14]"
-                                    : "border-amber-400/20 bg-amber-400/[0.08] text-amber-300 hover:bg-amber-400/[0.14]"
+                                isSimulating ? "border-emerald-400/20 bg-emerald-400/[0.08] text-emerald-300 hover:bg-emerald-400/[0.14]" : "border-amber-400/20 bg-amber-400/[0.08] text-amber-300 hover:bg-amber-400/[0.14]"
                             }`}
                         >
                             <span
@@ -707,6 +702,7 @@ function OpenGL() {
 
                             {isSimulating ? "System online" : "Simulation paused"}
                         </button>
+
                     </div>
                 </div>
             </header>
@@ -754,19 +750,12 @@ function OpenGL() {
                     </div>
 
                     <div className="flex flex-wrap gap-2">
-                        <a
-                            href="#viewport"
-                            className="inline-flex items-center gap-2 rounded-xl bg-cyan-400 px-5 py-3 text-xs font-bold text-[#06101b] transition hover:bg-cyan-300 hover:shadow-lg hover:shadow-cyan-500/20"
-                        >
+                        <a href="#viewport" className="inline-flex items-center gap-2 rounded-xl bg-cyan-400 px-5 py-3 text-xs font-bold text-[#06101b] transition hover:bg-cyan-300 hover:shadow-lg hover:shadow-cyan-500/20">
                             Explore network
                             <span>↓</span>
                         </a>
 
-                        <button
-                            type="button"
-                            onClick={handleResetCamera}
-                            className="rounded-xl border border-white/10 bg-white/[0.03] px-5 py-3 text-xs font-semibold text-slate-300 transition hover:border-white/20 hover:bg-white/[0.06] hover:text-white"
-                        >
+                        <button type="button" onClick={handleResetCamera} className="rounded-xl border border-white/10 bg-white/[0.03] px-5 py-3 text-xs font-semibold text-slate-300 transition hover:border-white/20 hover:bg-white/[0.06] hover:text-white">
                             ↺ Reset view
                         </button>
                     </div>
@@ -828,31 +817,15 @@ function OpenGL() {
                             </div>
 
                             <div className="flex items-center gap-2">
-                                <button
-                                    type="button"
-                                    onClick={handleZoomOut}
-                                    disabled={zoom <= 0.7}
-                                    aria-label="Zoom out"
-                                    className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/[0.08] bg-white/[0.025] text-lg text-slate-300 transition hover:bg-white/[0.08] disabled:opacity-30"
-                                >
+                                <button type="button" onClick={handleZoomOut} disabled={zoom <= 0.7} aria-label="Zoom out" className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/[0.08] bg-white/[0.025] text-lg text-slate-300 transition hover:bg-white/[0.08] disabled:opacity-30">
                                     −
                                 </button>
 
-                                <button
-                                    type="button"
-                                    onClick={() => setZoom(1)}
-                                    className="min-w-[62px] rounded-lg border border-white/[0.08] bg-white/[0.025] px-2 py-2 font-mono text-xs text-cyan-300 transition hover:bg-white/[0.08]"
-                                >
+                                <button type="button" onClick={() => setZoom(1)} className="min-w-[62px] rounded-lg border border-white/[0.08] bg-white/[0.025] px-2 py-2 font-mono text-xs text-cyan-300 transition hover:bg-white/[0.08]">
                                     {Math.round(zoom * 100)}%
                                 </button>
 
-                                <button
-                                    type="button"
-                                    onClick={handleZoomIn}
-                                    disabled={zoom >= 1.5}
-                                    aria-label="Zoom in"
-                                    className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/[0.08] bg-white/[0.025] text-lg text-slate-300 transition hover:bg-white/[0.08] disabled:opacity-30"
-                                >
+                                <button type="button" onClick={handleZoomIn} disabled={zoom >= 1.5} aria-label="Zoom in" className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/[0.08] bg-white/[0.025] text-lg text-slate-300 transition hover:bg-white/[0.08] disabled:opacity-30">
                                     +
                                 </button>
                             </div>
@@ -937,9 +910,7 @@ function OpenGL() {
                                             activeNode === node.id
                                         }
                                         className={`rounded-xl border px-4 py-2.5 text-[10px] font-semibold transition sm:text-xs ${
-                                            activeNode === node.id
-                                                ? getNodeColor(node.color)
-                                                : "border-white/[0.08] bg-[#080d17]/90 text-slate-400 hover:border-white/20 hover:text-white"
+                                            activeNode === node.id ? getNodeColor(node.color) : "border-white/[0.08] bg-[#080d17]/90 text-slate-400 hover:border-white/20 hover:text-white"
                                         }`}
                                     >
                                         {node.name}
@@ -960,16 +931,12 @@ function OpenGL() {
                                 <div className="flex items-center gap-2">
                                     <span
                                         className={`h-1.5 w-1.5 rounded-full ${
-                                            isSimulating
-                                                ? "animate-pulse bg-emerald-400"
-                                                : "bg-amber-400"
+                                            isSimulating ? "animate-pulse bg-emerald-400" : "bg-amber-400"
                                         }`}
                                     />
 
                                     <p className="text-[10px] text-slate-500">
-                                        {isSimulating
-                                            ? "Animation running"
-                                            : "Animation paused"}
+                                        {isSimulating ? "Animation running" : "Animation paused"}
                                     </p>
                                 </div>
 
@@ -977,11 +944,7 @@ function OpenGL() {
                                     Drag to rotate · Use controls to zoom
                                 </p>
 
-                                <button
-                                    type="button"
-                                    onClick={handleResetCamera}
-                                    className="text-[10px] font-semibold text-cyan-300 transition hover:text-cyan-200"
-                                >
+                                <button type="button" onClick={handleResetCamera} className="text-[10px] font-semibold text-cyan-300 transition hover:text-cyan-200">
                                     Reset camera ↺
                                 </button>
                             </div>
@@ -1008,9 +971,7 @@ function OpenGL() {
                                 </p>
 
                                 <p className="mt-2 text-xl font-semibold text-amber-300">
-                                    {isSimulating
-                                        ? `${gpuLoad}%`
-                                        : "—"}
+                                    {isSimulating ? `${gpuLoad}%` : "—"}
                                 </p>
                             </div>
 
@@ -1129,9 +1090,7 @@ function OpenGL() {
                                             activeNode === node.id
                                         }
                                         className={`rounded-xl border px-2 py-3 text-xs font-semibold transition ${
-                                            activeNode === node.id
-                                                ? "border-cyan-400/30 bg-cyan-400/10 text-cyan-300"
-                                                : "border-white/[0.07] bg-white/[0.02] text-slate-400 hover:border-white/15 hover:text-white"
+                                            activeNode === node.id ? "border-cyan-400/30 bg-cyan-400/10 text-cyan-300" : "border-white/[0.07] bg-white/[0.02] text-slate-400 hover:border-white/15 hover:text-white"
                                         }`}
                                     >
                                         {node.name}
@@ -1158,17 +1117,13 @@ function OpenGL() {
                                 type="button"
                                 onClick={handleToggleSimulation}
                                 className={`mt-5 flex w-full items-center justify-between gap-3 rounded-xl border p-4 text-left transition ${
-                                    isSimulating
-                                        ? "border-amber-400/20 bg-amber-400/[0.05] hover:bg-amber-400/[0.09]"
-                                        : "border-emerald-400/20 bg-emerald-400/[0.05] hover:bg-emerald-400/[0.09]"
+                                    isSimulating ? "border-amber-400/20 bg-amber-400/[0.05] hover:bg-amber-400/[0.09]" : "border-emerald-400/20 bg-emerald-400/[0.05] hover:bg-emerald-400/[0.09]"
                                 }`}
                             >
                                 <span className="flex items-center gap-3">
                                     <span
                                         className={`flex h-10 w-10 items-center justify-center rounded-xl text-base ${
-                                            isSimulating
-                                                ? "bg-amber-400/10 text-amber-300"
-                                                : "bg-emerald-400/10 text-emerald-300"
+                                            isSimulating ? "bg-amber-400/10 text-amber-300" : "bg-emerald-400/10 text-emerald-300"
                                         }`}
                                     >
                                         {isSimulating ? "Ⅱ" : "▶"}
@@ -1176,24 +1131,18 @@ function OpenGL() {
 
                                     <span>
                                         <span className="block text-xs font-semibold text-white">
-                                            {isSimulating
-                                                ? "Pause simulation"
-                                                : "Resume simulation"}
+                                            {isSimulating ? "Pause simulation" : "Resume simulation"}
                                         </span>
 
                                         <span className="mt-1 block text-[10px] text-slate-500">
-                                            {isSimulating
-                                                ? "Animation and metrics are updating"
-                                                : "Animation and metrics are paused"}
+                                            {isSimulating ? "Animation and metrics are updating" : "Animation and metrics are paused"}
                                         </span>
                                     </span>
                                 </span>
 
                                 <span
                                     className={`h-2 w-2 rounded-full ${
-                                        isSimulating
-                                            ? "bg-emerald-400"
-                                            : "bg-amber-400"
+                                        isSimulating ? "bg-emerald-400" : "bg-amber-400"
                                     }`}
                                 />
                             </button>
@@ -1285,18 +1234,13 @@ function OpenGL() {
                                             visualizationMode === mode.id
                                         }
                                         className={`rounded-xl border p-3 text-left transition ${
-                                            visualizationMode === mode.id
-                                                ? "border-cyan-400/25 bg-cyan-400/[0.07]"
-                                                : "border-white/[0.06] bg-white/[0.015] hover:border-white/[0.13] hover:bg-white/[0.04]"
+                                            visualizationMode === mode.id ? "border-cyan-400/25 bg-cyan-400/[0.07]" : "border-white/[0.06] bg-white/[0.015] hover:border-white/[0.13] hover:bg-white/[0.04]"
                                         }`}
                                     >
                                         <span className="flex items-center justify-between gap-2">
                                             <span
                                                 className={`text-xs font-semibold ${
-                                                    visualizationMode ===
-                                                    mode.id
-                                                        ? "text-cyan-300"
-                                                        : "text-slate-300"
+                                                    visualizationMode === mode.id ? "text-cyan-300" : "text-slate-300"
                                                 }`}
                                             >
                                                 {mode.icon} {mode.label}
@@ -1304,10 +1248,7 @@ function OpenGL() {
 
                                             <span
                                                 className={`h-1.5 w-1.5 rounded-full ${
-                                                    visualizationMode ===
-                                                    mode.id
-                                                        ? "bg-cyan-300"
-                                                        : "bg-slate-700"
+                                                    visualizationMode === mode.id ? "bg-cyan-300" : "bg-slate-700"
                                                 }`}
                                             />
                                         </span>
@@ -1412,9 +1353,7 @@ function OpenGL() {
                                 <article
                                     key={node.id}
                                     className={`group overflow-hidden rounded-2xl border bg-[#0c1220] transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl hover:shadow-black/20 ${
-                                        isActive
-                                            ? "border-cyan-400/30"
-                                            : "border-white/[0.07] hover:border-white/[0.15]"
+                                        isActive ? "border-cyan-400/30" : "border-white/[0.07] hover:border-white/[0.15]"
                                     }`}
                                 >
 
@@ -1423,9 +1362,7 @@ function OpenGL() {
 
                                         <div
                                             className={`absolute h-28 w-28 rounded-full border border-dashed transition duration-700 ${
-                                                isActive
-                                                    ? "animate-[spin_18s_linear_infinite] border-cyan-400/30"
-                                                    : "border-white/[0.07]"
+                                                isActive ? "animate-[spin_18s_linear_infinite] border-cyan-400/30" : "border-white/[0.07]"
                                             }`}
                                         />
 
@@ -1505,9 +1442,7 @@ function OpenGL() {
                                                     : "border-white/[0.08] bg-white/[0.025] text-slate-300 hover:border-cyan-400/25 hover:text-cyan-300"
                                             }`}
                                         >
-                                            {isActive
-                                                ? "Currently selected ✓"
-                                                : "Inspect component →"}
+                                            {isActive ? "Currently selected ✓" : "Inspect component →"}
                                         </button>
                                     </div>
                                 </article>

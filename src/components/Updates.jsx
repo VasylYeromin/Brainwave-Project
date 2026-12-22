@@ -1,3 +1,4 @@
+
 import React, { useMemo, useState } from "react";
 import {
     FaSearch,
@@ -25,11 +26,11 @@ import {
     FaChartLine,
     FaServer,
     FaDownload,
-    FaExternalLinkAlt,
     FaSlidersH,
     FaListUl,
     FaShieldAlt,
     FaSearchMinus,
+    FaFileAlt,
 } from "react-icons/fa";
 
 import Section from "./Section";
@@ -230,47 +231,42 @@ const typeConfig = {
     design: {
         icon: FaPalette,
         label: "Design",
-        color: "text-pink-400",
-        bg: "bg-pink-500/10",
-        border: "border-pink-500/20",
-        accent: "bg-pink-400",
-        gradient: "from-pink-500/15",
+        color: "text-pink-300",
+        bg: "bg-pink-400/10",
+        border: "border-pink-400/20",
+        dot: "bg-pink-400",
     },
     layout: {
         icon: FaLayerGroup,
         label: "Layout",
-        color: "text-emerald-400",
-        bg: "bg-emerald-500/10",
-        border: "border-emerald-500/20",
-        accent: "bg-emerald-400",
-        gradient: "from-emerald-500/15",
+        color: "text-emerald-300",
+        bg: "bg-emerald-400/10",
+        border: "border-emerald-400/20",
+        dot: "bg-emerald-400",
     },
     text: {
         icon: FaFont,
         label: "Typography",
-        color: "text-amber-400",
-        bg: "bg-amber-500/10",
-        border: "border-amber-500/20",
-        accent: "bg-amber-400",
-        gradient: "from-amber-500/15",
+        color: "text-amber-300",
+        bg: "bg-amber-400/10",
+        border: "border-amber-400/20",
+        dot: "bg-amber-400",
     },
     feature: {
         icon: FaCode,
         label: "Feature",
-        color: "text-cyan-400",
-        bg: "bg-cyan-500/10",
-        border: "border-cyan-500/20",
-        accent: "bg-cyan-400",
-        gradient: "from-cyan-500/15",
+        color: "text-cyan-300",
+        bg: "bg-cyan-400/10",
+        border: "border-cyan-400/20",
+        dot: "bg-cyan-400",
     },
     ai: {
         icon: FaRobot,
         label: "Artificial Intelligence",
-        color: "text-purple-400",
-        bg: "bg-purple-500/10",
-        border: "border-purple-500/20",
-        accent: "bg-purple-400",
-        gradient: "from-purple-500/15",
+        color: "text-purple-300",
+        bg: "bg-purple-400/10",
+        border: "border-purple-400/20",
+        dot: "bg-purple-400",
     },
 };
 
@@ -284,14 +280,13 @@ const categories = [
 ];
 
 const StatCard = ({ icon: Icon, label, value, description, accent }) => (
-    <article className="group relative overflow-hidden rounded-2xl border border-white/[0.07] bg-[#0d0f1a] p-5 transition duration-300 hover:-translate-y-1 hover:border-purple-400/25">
-        <div
-            className={`pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full ${accent} opacity-[0.07] blur-3xl transition duration-500 group-hover:opacity-[0.14]`}
-        />
+    <article className="group relative overflow-hidden rounded-2xl border border-white/[0.07] bg-[#0c0e19] p-5 transition-all duration-300 hover:-translate-y-1 hover:border-purple-400/25">
+
+        <div className={`pointer-events-none absolute -right-12 -top-12 h-36 w-36 rounded-full ${accent} opacity-[0.07] blur-3xl transition-opacity duration-300 group-hover:opacity-[0.15]`} />
 
         <div className="relative flex items-start justify-between gap-4">
             <div>
-                <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-neutral-500">
+                <p className="text-[10px] font-bold uppercase tracking-[0.17em] text-neutral-500">
                     {label}
                 </p>
 
@@ -304,12 +299,12 @@ const StatCard = ({ icon: Icon, label, value, description, accent }) => (
                 </p>
             </div>
 
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-white/[0.03] text-lg text-purple-300">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-white/[0.035] text-lg text-purple-300">
                 <Icon />
             </div>
         </div>
 
-        <div className="relative mt-5 h-px bg-gradient-to-r from-purple-500/30 via-cyan-400/10 to-transparent" />
+        <div className="relative mt-5 h-px bg-gradient-to-r from-purple-500/35 via-cyan-400/10 to-transparent" />
     </article>
 );
 
@@ -352,11 +347,14 @@ const Updates = () => {
             ].join(" ").toLowerCase();
 
             const matchesSearch = searchableText.includes(query);
-            const matchesCategory =
-                filter === "all" || item.type === filter;
+            const matchesCategory = filter === "all" || item.type === filter;
             const matchesNew = !showNewOnly || item.isNew;
 
-            return matchesSearch && matchesCategory && matchesNew;
+            return (
+                matchesSearch &&
+                matchesCategory &&
+                matchesNew
+            );
         });
 
         if (sortOrder === "oldest") {
@@ -415,10 +413,17 @@ const Updates = () => {
         setShowNewOnly(true);
         setSortOrder("newest");
         setExpanded(null);
+
+        document.getElementById("release-history")?.scrollIntoView({
+            behavior: "smooth",
+            block: "start",
+        });
     };
 
     const toggleDetails = (id) => {
-        setExpanded((previous) => (previous === id ? null : id));
+        setExpanded((previous) =>
+            previous === id ? null : id
+        );
     };
 
     const exportUpdates = () => {
@@ -453,7 +458,9 @@ const Updates = () => {
 
         const csvContent = [
             headers.map(escapeCSV).join(","),
-            ...rows.map((row) => row.map(escapeCSV).join(",")),
+            ...rows.map((row) =>
+                row.map(escapeCSV).join(",")
+            ),
         ].join("\n");
 
         const blob = new Blob(["\uFEFF" + csvContent], {
@@ -465,6 +472,7 @@ const Updates = () => {
 
         link.href = url;
         link.download = "brainwave-release-history.csv";
+
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
@@ -476,9 +484,9 @@ const Updates = () => {
         <Section id="Updates" className="relative min-h-screen overflow-hidden bg-[#070811] px-4 py-24 text-white sm:px-6 lg:py-32">
 
             <div className="pointer-events-none absolute inset-0 overflow-hidden">
-                <div className="absolute left-1/2 top-0 h-[520px] w-[850px] -translate-x-1/2 rounded-full bg-purple-600/[0.08] blur-[150px]" />
+                <div className="absolute left-1/2 top-0 h-[520px] w-[850px] -translate-x-1/2 rounded-full bg-purple-600/[0.09] blur-[150px]" />
 
-                <div className="absolute -right-48 top-[900px] h-[450px] w-[450px] rounded-full bg-cyan-500/[0.045] blur-[130px]" />
+                <div className="absolute -right-48 top-[850px] h-[450px] w-[450px] rounded-full bg-cyan-500/[0.045] blur-[130px]" />
 
                 <div className="absolute -left-48 top-[1600px] h-[450px] w-[450px] rounded-full bg-pink-500/[0.04] blur-[130px]" />
 
@@ -488,7 +496,7 @@ const Updates = () => {
             <div className="relative mx-auto max-w-7xl">
 
                 <header className="mb-14">
-                    <div className="mb-8 flex flex-wrap items-center gap-3">
+                    <div className="mb-9 flex flex-wrap items-center gap-3">
                         <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-purple-500/25 bg-purple-500/10 text-lg text-purple-300">
                             <FaHistory />
                         </div>
@@ -507,16 +515,16 @@ const Updates = () => {
                             <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
 
                             <span className="text-[9px] font-bold uppercase tracking-wider text-emerald-300">
-                                Release center online
+                                Release center
                             </span>
                         </div>
                     </div>
 
-                    <div className="grid gap-10 lg:grid-cols-[1fr_300px] lg:items-end">
+                    <div className="grid gap-10 lg:grid-cols-[1fr_310px] lg:items-end">
                         <div>
                             <div className="mb-5 flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.23em] text-cyan-400">
                                 <FaTerminal />
-                                Release management center
+                                Development overview
                             </div>
 
                             <h1 className="max-w-4xl text-4xl font-black leading-[1.08] tracking-tight text-white sm:text-6xl lg:text-7xl">
@@ -550,11 +558,7 @@ const Updates = () => {
                                     <FaArrowRight />
                                 </button>
 
-                                <button
-                                    type="button"
-                                    onClick={exportUpdates}
-                                    className="inline-flex items-center gap-2 rounded-xl border border-white/[0.09] bg-white/[0.03] px-5 py-3.5 text-xs font-bold text-neutral-300 transition hover:border-purple-400/30 hover:bg-purple-500/[0.07] hover:text-white"
-                                >
+                                <button type="button" onClick={exportUpdates} disabled={filteredUpdates.length === 0} className="inline-flex items-center gap-2 rounded-xl border border-white/[0.09] bg-white/[0.03] px-5 py-3.5 text-xs font-bold text-neutral-300 transition hover:border-purple-400/30 hover:bg-purple-500/[0.07] hover:text-white disabled:cursor-not-allowed disabled:opacity-40">
                                     <FaDownload className="text-purple-300" />
                                     Export CSV
                                 </button>
@@ -642,6 +646,7 @@ const Updates = () => {
                 </section>
 
                 <section className="group relative mb-16 overflow-hidden rounded-3xl border border-purple-500/20 bg-[#0d0f1c]">
+
                     <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-purple-600/[0.13] via-transparent to-cyan-500/[0.07]" />
 
                     <div className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full border border-purple-400/[0.09]" />
@@ -674,11 +679,7 @@ const Updates = () => {
                                 {latestUpdate.description}
                             </p>
 
-                            <button
-                                type="button"
-                                onClick={exploreLatest}
-                                className="mt-7 inline-flex items-center gap-3 rounded-xl bg-gradient-to-r from-purple-500 to-violet-600 px-5 py-3.5 text-xs font-black text-white transition hover:-translate-y-0.5 hover:shadow-[0_8px_25px_rgba(139,92,246,0.25)]"
-                            >
+                            <button type="button" onClick={exploreLatest} className="mt-7 inline-flex items-center gap-3 rounded-xl bg-gradient-to-r from-purple-500 to-violet-600 px-5 py-3.5 text-xs font-black text-white transition hover:-translate-y-0.5 hover:shadow-[0_8px_25px_rgba(139,92,246,0.25)]">
                                 Explore recent updates
                                 <FaArrowRight />
                             </button>
@@ -703,7 +704,7 @@ const Updates = () => {
                     </div>
                 </section>
 
-                <section className="mb-16 rounded-2xl border border-white/[0.07] bg-[#0d0f1a] p-5 sm:p-7">
+                <section className="mb-16 rounded-2xl border border-white/[0.07] bg-[#0c0e19] p-5 sm:p-7">
                     <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
                         <div className="flex items-center gap-3">
                             <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-purple-500/20 bg-purple-500/10 text-purple-300">
@@ -736,7 +737,9 @@ const Updates = () => {
                             <input
                                 type="search"
                                 value={search}
-                                onChange={(event) => setSearch(event.target.value)}
+                                onChange={(event) =>
+                                    setSearch(event.target.value)
+                                }
                                 placeholder="Search releases, versions, descriptions..."
                                 aria-label="Search releases"
                                 className="w-full rounded-xl border border-white/[0.08] bg-[#080a13] py-3.5 pl-11 pr-11 text-sm text-white outline-none transition placeholder:text-neutral-600 focus:border-purple-500/50 focus:ring-2 focus:ring-purple-500/10"
@@ -764,13 +767,22 @@ const Updates = () => {
                                 aria-label="Sort releases"
                                 className="min-w-0 flex-1 bg-transparent text-xs font-bold text-neutral-200 outline-none"
                             >
-                                <option className="bg-[#0d111c]" value="newest">
+                                <option
+                                    className="bg-[#0d111c]"
+                                    value="newest"
+                                >
                                     Newest
                                 </option>
-                                <option className="bg-[#0d111c]" value="oldest">
+                                <option
+                                    className="bg-[#0d111c]"
+                                    value="oldest"
+                                >
                                     Oldest
                                 </option>
-                                <option className="bg-[#0d111c]" value="title">
+                                <option
+                                    className="bg-[#0d111c]"
+                                    value="title"
+                                >
                                     A–Z
                                 </option>
                             </select>
@@ -780,11 +792,8 @@ const Updates = () => {
                     <div className="mt-5 flex flex-wrap items-center gap-2">
                         {categories.map((category) => {
                             const count =
-                                category.value === "all"
-                                    ? uiUpdates.length
-                                    : uiUpdates.filter(
-                                        (item) =>
-                                            item.type === category.value
+                                category.value === "all" ? uiUpdates.length : uiUpdates.filter(
+                                        (item) => item.type === category.value
                                     ).length;
 
                             const active = filter === category.value;
@@ -867,7 +876,6 @@ const Updates = () => {
                         <div className="space-y-12">
                             {groupedUpdates.map(([version, items]) => (
                                 <div key={version} className="relative">
-
                                     <div className="mb-5 flex items-center gap-4">
                                         <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-purple-500/25 bg-purple-500/10 text-purple-300">
                                             <FaTag />
@@ -899,8 +907,11 @@ const Updates = () => {
                                             const isExpanded = expanded === item.id;
 
                                             return (
-                                                <article key={item.id} className="group relative flex flex-col overflow-hidden rounded-2xl border border-white/[0.07] bg-[#0d0f1a] transition duration-300 hover:-translate-y-1 hover:border-purple-400/25 hover:bg-[#101321]">
-                                                    <div className={`pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b ${config.gradient} to-transparent opacity-50 transition group-hover:opacity-80`} />
+
+                                                <article key={item.id} className="group relative flex flex-col overflow-hidden rounded-2xl border border-white/[0.07] bg-[#0c0e19] transition-all duration-300 hover:-translate-y-1 hover:border-purple-400/25 hover:bg-[#101321]">
+                                                    <div
+                                                        className={`pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b ${config.bg} to-transparent opacity-50 transition group-hover:opacity-90`}
+                                                    />
 
                                                     <div className="relative flex flex-1 flex-col p-5">
                                                         <div className="flex items-start justify-between gap-3">
@@ -926,7 +937,6 @@ const Updates = () => {
 
                                                         <div className="mt-6 flex-1">
                                                             <div className="flex flex-wrap items-center gap-2">
-
                                                                 <span className={`text-[9px] font-black uppercase tracking-[0.17em] ${config.color}`}>
                                                                     {config.label}
                                                                 </span>
@@ -961,14 +971,8 @@ const Updates = () => {
 
                                                                 <div className="space-y-3">
                                                                     {item.details.map(
-                                                                        (
-                                                                            detail,
-                                                                            index
-                                                                        ) => (
-                                                                            <div
-                                                                                key={`${item.id}-${index}`}
-                                                                                className="flex items-start gap-2.5 text-[10px] leading-5 text-neutral-400"
-                                                                            >
+                                                                        (detail, index) => (
+                                                                            <div key={`${item.id}-${index}`} className="flex items-start gap-2.5 text-[10px] leading-5 text-neutral-400">
                                                                                 <FaCheckCircle className="mt-1 shrink-0 text-emerald-400" />
 
                                                                                 <span>
@@ -1012,9 +1016,7 @@ const Updates = () => {
                                                                     isExpanded ? "Hide" : "Show"
                                                                 } details for ${item.title}`}
                                                                 className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 text-[10px] font-black transition ${
-                                                                    isExpanded
-                                                                        ? "bg-purple-500/15 text-purple-300"
-                                                                        : "text-neutral-400 hover:bg-purple-500/10 hover:text-purple-300"
+                                                                    isExpanded ? "bg-purple-500/15 text-purple-300" : "text-neutral-400 hover:bg-purple-500/10 hover:text-purple-300"
                                                                 }`}
                                                             >
                                                                 {isExpanded ? "Show less" : "Details"}
@@ -1035,7 +1037,7 @@ const Updates = () => {
                             ))}
                         </div>
                     ) : (
-                        <div className="rounded-3xl border border-dashed border-white/[0.12] bg-[#0d0f1a] px-5 py-20 text-center">
+                        <div className="rounded-3xl border border-dashed border-white/[0.12] bg-[#0c0e19] px-5 py-20 text-center">
                             <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border border-purple-500/25 bg-purple-500/[0.08] text-2xl text-purple-300">
                                 <FaSearchMinus />
                             </div>
@@ -1050,10 +1052,7 @@ const Updates = () => {
                                 current filters.
                             </p>
 
-                            <button
-                                type="button"
-                                onClick={resetFilters}
-                                className="mt-7 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-purple-500 to-violet-600 px-5 py-3 text-xs font-black text-white transition hover:-translate-y-0.5"
+                            <button type="button" onClick={resetFilters} className="mt-7 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-purple-500 to-violet-600 px-5 py-3 text-xs font-black text-white transition hover:-translate-y-0.5"
                             >
                                 <FaTimes />
                                 Clear filters
@@ -1063,7 +1062,7 @@ const Updates = () => {
                 </section>
 
                 <section className="mt-20 grid gap-5 lg:grid-cols-2">
-                    <article className="relative overflow-hidden rounded-2xl border border-white/[0.07] bg-[#0d0f1a] p-6 sm:p-8">
+                    <article className="relative overflow-hidden rounded-2xl border border-white/[0.07] bg-[#0c0e19] p-6 sm:p-8">
                         <div className="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full bg-purple-500/[0.08] blur-3xl" />
 
                         <div className="relative flex items-center gap-3">
@@ -1117,7 +1116,7 @@ const Updates = () => {
                         </div>
                     </article>
 
-                    <article className="relative overflow-hidden rounded-2xl border border-purple-500/15 bg-gradient-to-br from-purple-500/[0.09] via-[#0d0f1a] to-[#0d0f1a] p-6 sm:p-8">
+                    <article className="relative overflow-hidden rounded-2xl border border-purple-500/15 bg-gradient-to-br from-purple-500/[0.09] via-[#0c0e19] to-[#0c0e19] p-6 sm:p-8">
                         <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-cyan-400/20 bg-cyan-400/10 text-cyan-300">
                             <FaRegLightbulb />
                         </div>
@@ -1163,7 +1162,7 @@ const Updates = () => {
                                     </p>
                                 </div>
 
-                                <FaExternalLinkAlt className="text-sm text-neutral-600" />
+                                <FaFileAlt className="text-sm text-neutral-600" />
                             </div>
                         </div>
                     </article>
