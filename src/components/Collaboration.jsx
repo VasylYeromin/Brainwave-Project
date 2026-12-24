@@ -788,7 +788,7 @@ const Collaboration = () => {
     };
 
     return (
-        <Section id="Collaboration">
+        <Section id="collaboration">
             <div className="overflow-hidden rounded-3xl border border-violet-500/20 bg-[#100e1d] text-white">
 
                 <div className="relative overflow-hidden border-b border-white/[0.07] bg-[#17132a] px-6 py-8 md:px-9 md:py-10">
