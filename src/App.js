@@ -41,17 +41,17 @@ function App() {
 
             <IntegrationHub />
 
-            <AdminPanel />
-
-            <Accounts />
+            <Collaboration />
 
             <ActivityLog />
 
             <NotificationCenter />
 
-            <Collaboration />
-
             <Updates />
+
+            <AdminPanel />
+
+            <Accounts />
 
             <SendForm />
 
