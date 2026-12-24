@@ -1,1189 +1,1356 @@
 
-import React, { useState } from "react";
-import Section from "./Section";
-
-import {
-    FaRobot,
-    FaBrain,
-    FaBolt,
-    FaCode,
-    FaMagic,
-    FaCheckCircle,
-    FaArrowRight,
-    FaShieldAlt,
-    FaLightbulb,
-    FaLayerGroup,
-    FaNetworkWired,
-    FaChevronDown,
-    FaCheck,
-    FaPuzzlePiece,
-    FaCubes,
-    FaRegLightbulb,
-    FaSitemap,
-} from "react-icons/fa";
+import React, { useEffect, useMemo, useState } from "react";
 
 import service from "../assets/services/service-1.png";
 import service2 from "../assets/services/service-2.png";
 import service3 from "../assets/services/service-3.png";
 
-const aiModels = [
-    {
-        id: "chatgpt",
-        name: "ChatGPT",
-        provider: "OpenAI",
-        icon: <FaRobot />,
-        category: "General-purpose AI",
-        description:
-            "A conversational AI assistant designed to support writing, programming, research, reasoning and everyday problem-solving.",
-        bestFor:
-            "Developing ideas, explaining complex topics, writing content and exploring programming solutions.",
-        capabilities: [
-            "Writing",
-            "Coding",
-            "Reasoning",
-            "Analysis",
-        ],
-        gradient: "from-pink-500 to-rose-600",
-        soft: "bg-pink-500/10",
-        border: "border-pink-400/30",
-        text: "text-pink-300",
-        accent: "bg-pink-400",
-    },
-    {
-        id: "gemini",
-        name: "Gemini",
-        provider: "Google",
-        icon: <FaBrain />,
-        category: "Multimodal AI",
-        description:
-            "An AI assistant developed to work with different types of information and support research, reasoning and content analysis.",
-        bestFor:
-            "Exploring information, working with supported media formats and analyzing complex topics.",
-        capabilities: [
-            "Research",
-            "Vision",
-            "Reasoning",
-            "Analysis",
-        ],
-        gradient: "from-cyan-500 to-blue-600",
-        soft: "bg-cyan-500/10",
-        border: "border-cyan-400/30",
-        text: "text-cyan-300",
-        accent: "bg-cyan-400",
-    },
-    {
-        id: "copilot",
-        name: "Copilot",
-        provider: "Microsoft",
-        icon: <FaCode />,
-        category: "Developer AI",
-        description:
-            "An AI assistant that supports software development through code suggestions, explanations and programming workflow assistance.",
-        bestFor:
-            "Understanding code, investigating errors and improving everyday development workflows.",
-        capabilities: [
-            "Programming",
-            "Debugging",
-            "Refactoring",
-            "Productivity",
-        ],
-        gradient: "from-emerald-500 to-green-600",
-        soft: "bg-emerald-500/10",
-        border: "border-emerald-400/30",
-        text: "text-emerald-300",
-        accent: "bg-emerald-400",
-    },
-];
+import Section from "../components/Section";
 
-const overviewItems = [
-    {
-        value: "03",
-        label: "AI assistants",
-        description: "Presented AI platforms",
-        icon: <FaRobot />,
-        color: "text-pink-300",
-        soft: "bg-pink-500/10",
-    },
-    {
-        value: "04",
-        label: "Platform concepts",
-        description: "Development directions",
-        icon: <FaLayerGroup />,
-        color: "text-cyan-300",
-        soft: "bg-cyan-500/10",
-    },
-    {
-        value: "06",
-        label: "Core capabilities",
-        description: "Areas of application",
-        icon: <FaBolt />,
-        color: "text-amber-300",
-        soft: "bg-amber-500/10",
-    },
-    {
-        value: "01",
-        label: "Unified workspace",
-        description: "One platform experience",
-        icon: <FaNetworkWired />,
-        color: "text-purple-300",
-        soft: "bg-purple-500/10",
-    },
-];
+import {
+    FiUsers,
+    FiLayers,
+    FiActivity,
+    FiPlus,
+    FiSearch,
+    FiEdit2,
+    FiTrash2,
+    FiX,
+    FiCheck,
+    FiCheckCircle,
+    FiCalendar,
+    FiArrowUpRight,
+    FiTarget,
+    FiCpu,
+    FiMoreHorizontal,
+    FiDatabase,
+    FiMonitor,
+    FiZap,
+    FiList,
+    FiGrid,
+} from "react-icons/fi";
 
-const versions = [
+const STORAGE_KEY = "brainwave_collaboration_v3";
+
+const PROJECTS = [
     {
-        id: "next",
-        number: "01",
+        id: "neural",
+        name: "Neural Telemetry",
+        category: "Artificial Intelligence",
+        description:
+            "Development of an intelligent telemetry system for monitoring, processing and analyzing real-time data.",
         image: service,
-        title: "Next Generation",
-        subtitle: "Modern platform",
-        badge: "CURRENT CONCEPT",
-        status: "Designed for expansion",
-        description:
-            "A modern direction for the Brainwave platform, focused on a consistent interface, reusable components and flexible integration of additional services.",
-        highlights: [
-            "Reusable interface components",
-            "Modular application structure",
-            "Flexible service integration",
-        ],
-        gradient: "from-pink-500 to-purple-500",
-        color: "text-pink-300",
+        color: "#a78bfa",
+        icon: FiCpu,
+        deadline: "2027-02-15"
     },
     {
-        id: "previous",
-        number: "02",
+        id: "integration",
+        name: "System Integration",
+        category: "Backend Development",
+        description:
+            "Integration of application services, database communication and external system modules.",
         image: service2,
-        title: "Previous Generation",
-        subtitle: "Legacy direction",
-        badge: "LEGACY CONCEPT",
-        status: "Focused on compatibility",
-        description:
-            "A conceptual representation of earlier platform approaches, where maintaining existing interface patterns and compatibility is an important consideration.",
-        highlights: [
-            "Earlier interface patterns",
-            "Compatibility considerations",
-            "Migration planning",
-        ],
-        gradient: "from-cyan-500 to-blue-500",
-        color: "text-cyan-300",
+        color: "#22d3ee",
+        icon: FiDatabase,
+        deadline: "2027-02-25"
     },
     {
-        id: "future",
-        number: "03",
+        id: "interface",
+        name: "Interactive Platform",
+        category: "Frontend Development",
+        description:
+            "Implementation of responsive interfaces, interactive dashboards and user collaboration tools.",
         image: service3,
-        title: "Future Generation",
-        subtitle: "Further development",
-        badge: "FUTURE CONCEPT",
-        status: "Exploring new possibilities",
-        description:
-            "An exploratory direction for the future development of Brainwave, including new interaction patterns, additional services and interface improvements.",
-        highlights: [
-            "New interaction scenarios",
-            "Additional platform services",
-            "Interface improvements",
-        ],
-        gradient: "from-purple-500 to-indigo-500",
-        color: "text-purple-300",
-    },
-    {
-        id: "limited",
-        number: "04",
-        image: service,
-        title: "Specialized Generation",
-        subtitle: "Focused experience",
-        badge: "SPECIAL CONCEPT",
-        status: "Designed around specific tasks",
-        description:
-            "A concept for a more focused workspace with a smaller set of tools and components organized around a particular workflow or project requirement.",
-        highlights: [
-            "Task-oriented interface",
-            "Configurable components",
-            "Focused functionality",
-        ],
-        gradient: "from-amber-400 to-orange-500",
-        color: "text-amber-300",
-    },
+        color: "#f472b6",
+        icon: FiMonitor,
+        deadline: "2027-03-10"
+    }
 ];
 
-const features = [
+const TEAM = [
     {
-        id: "workflow",
-        number: "01",
-        icon: <FaBolt />,
-        title: "Efficient workflows",
-        description:
-            "Organize recurring activities and reduce the amount of repetitive work.",
-        details: [
-            "Prepare drafts and structured outlines.",
-            "Organize information into manageable sections.",
-            "Reuse approaches for recurring tasks.",
-        ],
-        color: "text-amber-300",
-        soft: "bg-amber-400/10",
-        category: "Productivity",
+        id: "alex",
+        name: "Alex Morgan",
+        role: "Project Manager",
+        initials: "AM",
+        color: "#a78bfa",
+        online: true
     },
     {
-        id: "analysis",
-        number: "02",
-        icon: <FaBrain />,
-        title: "Analytical assistance",
-        description:
-            "Explore complex topics and organize information into understandable results.",
-        details: [
-            "Divide complex problems into smaller steps.",
-            "Compare alternative approaches.",
-            "Review conclusions and supporting information.",
-        ],
-        color: "text-cyan-300",
-        soft: "bg-cyan-400/10",
-        category: "Research",
+        id: "emily",
+        name: "Emily Carter",
+        role: "Frontend Developer",
+        initials: "EC",
+        color: "#22d3ee",
+        online: true
     },
     {
-        id: "creative",
-        number: "03",
-        icon: <FaMagic />,
-        title: "Creative exploration",
-        description:
-            "Develop initial ideas into concepts, plans and structured content.",
-        details: [
-            "Explore alternative ideas.",
-            "Create project outlines and concepts.",
-            "Adapt content to different requirements.",
-        ],
-        color: "text-pink-300",
-        soft: "bg-pink-400/10",
-        category: "Creativity",
+        id: "daniel",
+        name: "Daniel Wilson",
+        role: "Backend Developer",
+        initials: "DW",
+        color: "#f472b6",
+        online: false
     },
     {
-        id: "development",
-        number: "04",
-        icon: <FaCode />,
-        title: "Programming support",
-        description:
-            "Use AI assistance to understand code and investigate development issues.",
-        details: [
-            "Explain unfamiliar code and APIs.",
-            "Investigate errors and possible solutions.",
-            "Review code suggestions before implementation.",
-        ],
-        color: "text-emerald-300",
-        soft: "bg-emerald-400/10",
-        category: "Development",
-    },
-    {
-        id: "architecture",
-        number: "05",
-        icon: <FaPuzzlePiece />,
-        title: "Modular architecture",
-        description:
-            "Structure application components to support future development and maintenance.",
-        details: [
-            "Separate application logic from presentation.",
-            "Create reusable interface components.",
-            "Organize external service integrations.",
-        ],
-        color: "text-purple-300",
-        soft: "bg-purple-400/10",
-        category: "Architecture",
-    },
-    {
-        id: "security",
-        number: "06",
-        icon: <FaShieldAlt />,
-        title: "Responsible AI use",
-        description:
-            "Promote careful handling of information and verification of generated results.",
-        details: [
-            "Verify important generated information.",
-            "Avoid sharing confidential data with unapproved services.",
-            "Protect API credentials on the server side.",
-        ],
-        color: "text-blue-300",
-        soft: "bg-blue-400/10",
-        category: "Security",
-    },
+        id: "sophia",
+        name: "Sophia Bennett",
+        role: "AI Engineer",
+        initials: "SB",
+        color: "#34d399",
+        online: true
+    }
 ];
 
-const SectionHeading = ({eyebrow, title, description, number}) => (
-    <div className="mb-10 sm:mb-14">
-        <div className="mb-4 flex flex-wrap items-center gap-3">
-            {number && (
-                <span className="rounded-md border border-purple-400/20 bg-purple-500/10 px-2.5 py-1 text-[10px] font-bold tracking-wider text-purple-300">
-                    {number}
-                </span>
+const COLUMNS = [
+    { id: "todo", label: "To Do", color: "#a78bfa" },
+    { id: "progress", label: "In Progress", color: "#22d3ee" },
+    { id: "review", label: "In Review", color: "#fbbf24" },
+    { id: "done", label: "Completed", color: "#34d399" }
+];
+
+const PRIORITIES = {
+    Low: "text-slate-300 bg-slate-500/10 border-slate-500/20",
+    Medium: "text-blue-300 bg-blue-500/10 border-blue-500/20",
+    High: "text-orange-300 bg-orange-500/10 border-orange-500/20",
+    Critical: "text-rose-300 bg-rose-500/10 border-rose-500/20"
+};
+
+const INITIAL_TASKS = [
+    {
+        id: "task-1",
+        title: "Design telemetry architecture",
+        description: "Define the architecture of the neural telemetry module.",
+        project: "neural",
+        assignee: "alex",
+        status: "todo",
+        priority: "High",
+        due: "2027-01-15"
+    },
+    {
+        id: "task-2",
+        title: "Implement data processing",
+        description: "Prepare the initial data processing pipeline.",
+        project: "neural",
+        assignee: "sophia",
+        status: "progress",
+        priority: "Critical",
+        due: "2027-01-20"
+    },
+    {
+        id: "task-3",
+        title: "Develop analytics dashboard",
+        description: "Create interactive telemetry visualization components.",
+        project: "interface",
+        assignee: "emily",
+        status: "progress",
+        priority: "High",
+        due: "2027-01-25"
+    },
+    {
+        id: "task-4",
+        title: "Configure database connection",
+        description: "Configure communication with the MongoDB database.",
+        project: "integration",
+        assignee: "daniel",
+        status: "review",
+        priority: "Medium",
+        due: "2027-01-18"
+    },
+    {
+        id: "task-5",
+        title: "Create responsive navigation",
+        description: "Improve navigation across desktop and mobile devices.",
+        project: "interface",
+        assignee: "emily",
+        status: "done",
+        priority: "Medium",
+        due: "2027-01-10"
+    },
+    {
+        id: "task-6",
+        title: "Prepare API endpoints",
+        description: "Implement communication endpoints for application modules.",
+        project: "integration",
+        assignee: "daniel",
+        status: "todo",
+        priority: "High",
+        due: "2027-01-30"
+    },
+    {
+        id: "task-7",
+        title: "Configure anomaly detection",
+        description: "Implement telemetry anomaly detection logic.",
+        project: "neural",
+        assignee: "sophia",
+        status: "review",
+        priority: "Critical",
+        due: "2027-02-05"
+    },
+    {
+        id: "task-8",
+        title: "Create interface components",
+        description: "Develop reusable components for the platform.",
+        project: "interface",
+        assignee: "alex",
+        status: "done",
+        priority: "Low",
+        due: "2027-01-12"
+    }
+];
+
+function createId() {
+    return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+function loadWorkspace() {
+    try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+
+        if (saved) {
+            const parsed = JSON.parse(saved);
+
+            if (Array.isArray(parsed.tasks) && Array.isArray(parsed.activity)) {
+                return parsed;
+            }
+        }
+    } catch (error) {
+        console.error("Workspace loading error:", error);
+    }
+
+    return {
+        tasks: INITIAL_TASKS,
+        activity: [
+            {
+                id: "activity-1",
+                message: "Brainwave collaboration workspace initialized.",
+                time: new Date().toISOString(),
+                type: "system"
+            }
+        ]
+    };
+}
+
+function getMember(id) {
+    return TEAM.find((member) => member.id === id);
+}
+
+function getProject(id) {
+    return PROJECTS.find((project) => project.id === id);
+}
+
+function formatDate(date) {
+    if (!date) return "No deadline";
+
+    const parsed = new Date(`${date}T12:00:00`);
+
+    if (Number.isNaN(parsed.getTime())) return "No deadline";
+
+    return parsed.toLocaleDateString("en-GB", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric"
+    });
+}
+
+function Avatar({ member, size = "normal" }) {
+    if (!member) return null;
+
+    return (
+        <div
+            title={member.name}
+            className={`relative flex shrink-0 items-center justify-center rounded-full border font-bold text-white ${
+                size === "large" ? "h-12 w-12 text-sm" : "h-8 w-8 text-[10px]"
+            }`}
+            style={{
+                backgroundColor: `${member.color}25`,
+                borderColor: `${member.color}70`
+            }}
+        >
+            {member.initials}
+
+            {size === "large" && (
+                <span
+                    className={`absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-[#151326] ${
+                        member.online ? "bg-emerald-400" : "bg-slate-500"
+                    }`}
+                />
             )}
-
-            <span className="h-px w-7 bg-purple-400/70" />
-
-            <p className="text-[10px] font-bold uppercase tracking-[0.25em] text-purple-300">
-                {eyebrow}
-            </p>
         </div>
+    );
+}
 
-        <div className="grid gap-5 lg:grid-cols-[1fr_0.75fr] lg:items-end">
-            <h2 className="max-w-3xl text-3xl font-black leading-tight tracking-tight text-white sm:text-4xl lg:text-5xl">
+function ProgressBar({ value, color = "#8b5cf6" }) {
+    return (
+        <div className="h-2 overflow-hidden rounded-full bg-white/[0.07]">
+            <div
+                className="h-full rounded-full transition-all duration-500"
+                style={{
+                    width: `${Math.min(100, Math.max(0, value))}%`,
+                    background: `linear-gradient(90deg, ${color}, #22d3ee)`
+                }}
+            />
+        </div>
+    );
+}
+
+function StatCard({ icon: Icon, title, value, description, color }) {
+    return (
+        <div className="group rounded-2xl border border-white/[0.08] bg-[#171529] p-5 transition duration-300 hover:-translate-y-1 hover:border-violet-400/30">
+            <div className="flex items-start justify-between">
+                <div
+                    className="flex h-11 w-11 items-center justify-center rounded-xl"
+                    style={{
+                        color,
+                        backgroundColor: `${color}18`
+                    }}
+                >
+                    <Icon size={21} />
+                </div>
+
+                <FiArrowUpRight className="text-slate-600 transition group-hover:text-violet-400" />
+            </div>
+
+            <div className="mt-5 text-3xl font-bold text-white">
+                {value}
+            </div>
+
+            <div className="mt-1 font-medium text-slate-300">
                 {title}
-                <span className="text-purple-400">.</span>
-            </h2>
+            </div>
 
-            <p className="max-w-xl text-sm leading-7 text-slate-400 lg:justify-self-end">
+            <p className="mt-2 text-xs text-slate-500">
                 {description}
             </p>
         </div>
-    </div>
-);
+    );
+}
 
-const SmallLabel = ({ children }) => (
-    <span className="inline-flex items-center rounded-lg border border-white/10 bg-white/[0.04] px-3 py-1.5 text-[9px] font-bold uppercase tracking-[0.15em] text-slate-400">
-        {children}
-    </span>
-);
+function ProjectCard({ project, tasks, onOpen }) {
+    const Icon = project.icon;
 
-const CapabilityTag = ({ children, active = false }) => (
-    <span
-        className={`rounded-lg border px-3 py-2 text-[10px] font-semibold transition ${
-            active ? "border-purple-400/30 bg-purple-500/10 text-purple-200" : "border-white/[0.08] bg-white/[0.025] text-slate-400"
-        }`}
-    >
-        {children}
-    </span>
-);
+    const projectTasks = tasks.filter((task) => task.project === project.id);
+
+    const completed = projectTasks.filter((task) => task.status === "done").length;
+
+    const progress = projectTasks.length ? Math.round((completed / projectTasks.length) * 100) : 0;
+
+    const members = TEAM.filter((member) => projectTasks.some((task) => task.assignee === member.id));
+
+    return (
+        <div className="group overflow-hidden rounded-2xl border border-white/[0.08] bg-[#171529] transition duration-300 hover:-translate-y-1 hover:border-violet-400/40">
+            <div className="relative h-48 overflow-hidden bg-[#211b39]">
+                <img src={project.image} alt={`${project.name} illustration`} className="h-full w-full object-cover transition duration-700 group-hover:scale-105" loading="lazy" />
+
+                <div className="absolute inset-0 bg-gradient-to-t from-[#171529] via-transparent to-black/10" />
+
+                <div className="absolute left-4 top-4 flex h-10 w-10 items-center justify-center rounded-xl border border-white/20 bg-black/40 backdrop-blur-md" style={{ color: project.color }}>
+                    <Icon size={20} />
+                </div>
+
+                <span className="absolute bottom-4 left-4 rounded-full border border-white/20 bg-black/40 px-3 py-1 text-xs text-white backdrop-blur-md">
+                    {project.category}
+                </span>
+            </div>
+
+            <div className="p-5">
+                <div className="flex items-start justify-between gap-3">
+                    <h3 className="text-lg font-bold text-white">
+                        {project.name}
+                    </h3>
+
+                    <FiMoreHorizontal className="shrink-0 text-slate-500" />
+                </div>
+
+                <p className="mt-2 min-h-[60px] text-sm leading-relaxed text-slate-400">
+                    {project.description}
+                </p>
+
+                <div className="mt-5 flex items-center justify-between text-xs">
+                    <span className="text-slate-400">Project progress</span>
+                    <span className="font-semibold text-white">
+                        {progress}%
+                    </span>
+                </div>
+
+                <div className="mt-2">
+                    <ProgressBar value={progress} color={project.color} />
+                </div>
+
+                <div className="mt-5 flex items-center justify-between border-t border-white/[0.07] pt-4">
+                    <div className="flex -space-x-2">
+                        {members.map((member) => (
+                            <Avatar key={member.id} member={member} />
+                        ))}
+                    </div>
+
+                    <span className="text-xs text-slate-400">
+                        {projectTasks.length} tasks
+                    </span>
+                </div>
+
+                <button type="button" onClick={onOpen} className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl border border-violet-500/30 bg-violet-500/10 py-3 text-sm font-semibold text-violet-300 transition hover:bg-violet-500/20">
+                    Open project
+                    <FiArrowUpRight />
+                </button>
+            </div>
+        </div>
+    );
+}
+
+function TaskCard({ task, onEdit, onMove }) {
+    const member = getMember(task.assignee);
+    const project = getProject(task.project);
+
+    return (
+        <div className="rounded-xl border border-white/[0.07] bg-[#1c1a31] p-4 transition hover:border-violet-400/30">
+            <div className="flex items-center justify-between gap-2">
+                <span
+                    className={`rounded-full border px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide ${
+                        PRIORITIES[task.priority] || PRIORITIES.Medium
+                    }`}
+                >
+                    {task.priority}
+                </span>
+
+                <button type="button" onClick={onEdit} aria-label={`Edit ${task.title}`} className="rounded-lg p-2 text-slate-500 hover:bg-white/10 hover:text-white">
+                    <FiEdit2 size={14} />
+                </button>
+            </div>
+
+            <h4 className="mt-3 font-semibold leading-snug text-white">
+                {task.title}
+            </h4>
+
+            <p className="mt-2 text-xs leading-relaxed text-slate-400">
+                {task.description}
+            </p>
+
+            {project && (
+                <div className="mt-3 flex items-center gap-2 text-xs">
+                    <span className="h-2 w-2 rounded-full" style={{ backgroundColor: project.color }} />
+                    <span className="text-slate-300">
+                        {project.name}
+                    </span>
+                </div>
+            )}
+
+            <div className="mt-4 flex items-center justify-between border-t border-white/[0.07] pt-3">
+                <div className="flex items-center gap-2">
+                    <Avatar member={member} />
+                    <span className="text-xs text-slate-400">
+                        {member?.name || "Unassigned"}
+                    </span>
+                </div>
+
+                {task.due && (
+                    <span className="flex items-center gap-1 text-[10px] text-slate-500">
+                        <FiCalendar />
+                        {formatDate(task.due)}
+                    </span>
+                )}
+            </div>
+
+            <select aria-label={`Change status of ${task.title}`} value={task.status} onChange={(event) => onMove(event.target.value)} className="mt-4 w-full rounded-lg border border-white/[0.08] bg-[#111020] px-3 py-2 text-xs text-slate-300 outline-none focus:border-violet-400">
+                {COLUMNS.map((column) => (
+                    <option key={column.id} value={column.id}>
+                        {column.label}
+                    </option>
+                ))}
+            </select>
+        </div>
+    );
+}
+
+function TaskModal({ task, onClose, onSave, onDelete }) {
+    const [form, setForm] = useState({ ...task });
+    const [confirmDelete, setConfirmDelete] = useState(false);
+
+    const update = (field, value) => {
+        setForm((previous) => ({
+            ...previous,
+            [field]: value
+        }));
+    };
+
+    const inputClass = "w-full rounded-xl border border-white/10 bg-[#111020] px-4 py-3 text-sm text-white outline-none transition focus:border-violet-400";
+
+    const handleSubmit = (event) => {
+        event.preventDefault();
+
+        if (!form.title.trim()) return;
+
+        onSave({
+            ...form,
+            title: form.title.trim(),
+            description: form.description.trim()
+        });
+    };
+
+    useEffect(() => {
+        const handleKeyDown = (event) => {
+            if (event.key === "Escape") onClose();
+        };
+
+        window.addEventListener("keydown", handleKeyDown);
+
+        return () => {
+            window.removeEventListener("keydown", handleKeyDown);
+        };
+    }, [onClose]);
+
+    return (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-black/80 p-4 backdrop-blur-sm" onClick={onClose}>
+
+            <div role="dialog" aria-modal="true" aria-label={task.id ? "Edit task" : "Create task"} className="w-full max-w-xl rounded-3xl border border-violet-400/20 bg-[#19172c] p-6 shadow-2xl" onClick={(event) => event.stopPropagation()}>
+                <div className="mb-6 flex items-center justify-between">
+                    <div>
+                        <p className="text-xs font-semibold uppercase tracking-widest text-violet-400">
+                            Task management
+                        </p>
+
+                        <h3 className="mt-2 text-2xl font-bold text-white">
+                            {task.id ? "Edit task" : "Create new task"}
+                        </h3>
+                    </div>
+
+                    <button type="button" onClick={onClose} aria-label="Close" className="rounded-xl p-2 text-slate-400 hover:bg-white/10 hover:text-white">
+                        <FiX size={20} />
+                    </button>
+                </div>
+
+                <form onSubmit={handleSubmit} className="space-y-4">
+                    <label className="block space-y-2">
+                        <span className="text-sm text-slate-300">
+                            Task name
+                        </span>
+
+                        <input
+                            required
+                            autoFocus
+                            value={form.title}
+                            onChange={(e) => update("title", e.target.value)}
+                            placeholder="Enter task name"
+                            className={inputClass}
+                        />
+                    </label>
+
+                    <label className="block space-y-2">
+                        <span className="text-sm text-slate-300">
+                            Description
+                        </span>
+
+                        <textarea
+                            rows={3}
+                            value={form.description}
+                            onChange={(e) =>
+                                update("description", e.target.value)
+                            }
+                            placeholder="Describe the task..."
+                            className={inputClass}
+                        />
+                    </label>
+
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        <label className="block space-y-2">
+                            <span className="text-sm text-slate-300">
+                                Project
+                            </span>
+
+                            <select value={form.project} onChange={(e) => update("project", e.target.value)} className={inputClass}>
+                                {PROJECTS.map((project) => (
+                                    <option key={project.id} value={project.id}>
+                                        {project.name}
+                                    </option>
+                                ))}
+                            </select>
+                        </label>
+
+                        <label className="block space-y-2">
+                            <span className="text-sm text-slate-300">
+                                Assigned member
+                            </span>
+
+                            <select value={form.assignee} onChange={(e) => update("assignee", e.target.value)} className={inputClass}>
+                                {TEAM.map((member) => (
+                                    <option key={member.id} value={member.id}>
+                                        {member.name}
+                                    </option>
+                                ))}
+                            </select>
+                        </label>
+
+                        <label className="block space-y-2">
+                            <span className="text-sm text-slate-300">
+                                Priority
+                            </span>
+
+                            <select value={form.priority} onChange={(e) => update("priority", e.target.value)} className={inputClass}>
+                                {Object.keys(PRIORITIES).map((priority) => (
+                                    <option key={priority} value={priority}>
+                                        {priority}
+                                    </option>
+                                ))}
+                            </select>
+                        </label>
+
+                        <label className="block space-y-2">
+                            <span className="text-sm text-slate-300">
+                                Status
+                            </span>
+
+                            <select value={form.status} onChange={(e) => update("status", e.target.value)} className={inputClass}>
+                                {COLUMNS.map((column) => (
+                                    <option key={column.id} value={column.id}>
+                                        {column.label}
+                                    </option>
+                                ))}
+                            </select>
+                        </label>
+                    </div>
+
+                    <label className="block space-y-2">
+                        <span className="text-sm text-slate-300">
+                            Deadline
+                        </span>
+
+                        <input type="date" value={form.due} onChange={(e) => update("due", e.target.value)} className={inputClass} />
+                    </label>
+
+                    <div className="flex flex-wrap gap-3 border-t border-white/10 pt-5">
+
+                        <button type="submit" className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-violet-600 px-5 py-3 font-semibold text-white transition hover:bg-violet-500">
+                            <FiCheck />
+                            Save task
+                        </button>
+
+                        {task.id && (
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    if (confirmDelete) {
+                                        onDelete(task.id);
+                                    } else {
+                                        setConfirmDelete(true);
+                                    }
+                                }}
+                                className="flex items-center gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-300 hover:bg-rose-500/20"
+                            >
+                                <FiTrash2 />
+                                {confirmDelete ? "Confirm" : "Delete"}
+                            </button>
+
+                        )}
+                    </div>
+                </form>
+            </div>
+        </div>
+    );
+}
 
 const Collaboration = () => {
-    const [selectedModelId, setSelectedModelId] = useState("chatgpt");
-    const [expandedFeature, setExpandedFeature] = useState(null);
-    const [expandedVersion, setExpandedVersion] = useState(null);
+    const [workspace, setWorkspace] = useState(loadWorkspace);
+    const [activeTab, setActiveTab] = useState("overview");
+    const [selectedProject, setSelectedProject] = useState("all");
+    const [search, setSearch] = useState("");
+    const [priorityFilter, setPriorityFilter] = useState("all");
+    const [editingTask, setEditingTask] = useState(null);
 
-    const selectedModel =
-        aiModels.find((model) => model.id === selectedModelId) ||
-        aiModels[0];
+    const { tasks, activity } = workspace;
 
-    const handleModelSelect = (id) => {
-        setSelectedModelId(id);
+    useEffect(() => {
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(workspace));
+        } catch (error) {
+            console.error("Workspace saving error:", error);
+        }
+    }, [workspace]);
+
+    const completed = tasks.filter((task) => task.status === "done").length;
+
+    const inProgress = tasks.filter((task) => task.status === "progress").length;
+
+    const review = tasks.filter((task) => task.status === "review").length;
+
+    const completion = tasks.length ? Math.round((completed / tasks.length) * 100) : 0;
+
+    const filteredTasks = useMemo(() => {
+        const query = search.trim().toLowerCase();
+
+        return tasks.filter((task) => {
+            const matchesProject =
+                selectedProject === "all" ||
+                task.project === selectedProject;
+
+            const matchesPriority =
+                priorityFilter === "all" ||
+                task.priority === priorityFilter;
+
+            const matchesSearch =
+                !query ||
+                `${task.title} ${task.description}`
+                    .toLowerCase()
+                    .includes(query);
+
+            return (
+                matchesProject &&
+                matchesPriority &&
+                matchesSearch
+            );
+        });
+    }, [tasks, selectedProject, priorityFilter, search]);
+
+    const addActivity = (previous, message, type = "task") => [
+        {
+            id: createId(),
+            message,
+            time: new Date().toISOString(),
+            type
+        },
+        ...previous
+    ].slice(0, 50);
+
+    const createTask = () => {
+        setEditingTask({
+            id: "",
+            title: "",
+            description: "",
+            project: selectedProject === "all" ? PROJECTS[0].id : selectedProject,
+            assignee: TEAM[0].id,
+            status: "todo",
+            priority: "Medium",
+            due: ""
+        });
     };
 
-    const toggleFeature = (id) => {
-        setExpandedFeature((current) =>
-            current === id ? null : id
-        );
+    const saveTask = (task) => {
+        setWorkspace((previous) => {
+            const isEditing = Boolean(task.id);
+
+            const savedTask = {
+                ...task,
+                id: task.id || createId()
+            };
+
+            return {
+                tasks: isEditing ? previous.tasks.map((item) => item.id === savedTask.id ? savedTask : item) : [...previous.tasks, savedTask],
+
+                activity: addActivity(
+                    previous.activity, `${isEditing ? "Updated" : "Created"} task: ${savedTask.title}`
+                )
+            };
+        });
+
+        setEditingTask(null);
     };
 
-    const toggleVersion = (id) => {
-        setExpandedVersion((current) =>
-            current === id ? null : id
-        );
+    const deleteTask = (id) => {
+        setWorkspace((previous) => {
+            const task = previous.tasks.find((item) => item.id === id);
+
+            return {
+                tasks: previous.tasks.filter((item) => item.id !== id),
+                activity: addActivity(previous.activity, `Deleted task: ${task?.title || "Task"}`
+                )
+            };
+        });
+
+        setEditingTask(null);
+    };
+
+    const moveTask = (id, status) => {
+        setWorkspace((previous) => {
+            const task = previous.tasks.find((item) => item.id === id);
+
+            if (!task || task.status === status) return previous;
+
+            const column = COLUMNS.find((item) => item.id === status);
+
+            return {
+                tasks: previous.tasks.map((item) => item.id === id ? { ...item, status } : item),
+                activity: addActivity(previous.activity, `${task.title} moved to ${column?.label || status}`)
+            };
+        });
+    };
+
+    const tabs = [
+        { id: "overview", label: "Overview", icon: FiGrid },
+        { id: "projects", label: "Projects", icon: FiLayers },
+        { id: "board", label: "Task Board", icon: FiList },
+        { id: "team", label: "Team", icon: FiUsers },
+        { id: "activity", label: "Activity", icon: FiActivity }
+    ];
+
+    const openProject = (id) => {
+        setSelectedProject(id);
+        setActiveTab("board");
     };
 
     return (
-        <Section id="collaboration" className="relative min-h-screen overflow-hidden bg-[#070611] px-4 py-24 text-white sm:px-6 lg:py-28">
+        <Section id="Collaboration">
+            <div className="overflow-hidden rounded-3xl border border-violet-500/20 bg-[#100e1d] text-white">
 
-            <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-                <div className="absolute -left-52 top-20 h-[480px] w-[480px] rounded-full bg-purple-600/[0.10] blur-[150px]" />
+                <div className="relative overflow-hidden border-b border-white/[0.07] bg-[#17132a] px-6 py-8 md:px-9 md:py-10">
+                    <div className="absolute -right-20 -top-32 h-80 w-80 rounded-full bg-violet-600/10 blur-3xl" />
+                    <div className="absolute -bottom-40 right-1/3 h-72 w-72 rounded-full bg-cyan-500/[0.07] blur-3xl" />
 
-                <div className="absolute -right-52 top-[1000px] h-[480px] w-[480px] rounded-full bg-cyan-500/[0.07] blur-[150px]" />
-
-                <div className="absolute -left-48 top-[2200px] h-[450px] w-[450px] rounded-full bg-pink-600/[0.06] blur-[150px]" />
-
-                <div className="absolute inset-0 bg-[linear-gradient(rgba(168,85,247,0.025)_1px,transparent_1px),linear-gradient(90deg,rgba(168,85,247,0.025)_1px,transparent_1px)] bg-[size:64px_64px] [mask-image:linear-gradient(to_bottom,black,transparent_80%)]" />
-            </div>
-
-            <div className="relative mx-auto max-w-7xl">
-
-                <header className="mb-24 grid items-center gap-14 lg:mb-32 lg:grid-cols-[1.05fr_0.95fr]">
-
-                    <div>
-                        <div className="mb-7 inline-flex items-center gap-3 rounded-full border border-purple-400/20 bg-purple-500/[0.07] px-4 py-2.5">
-                            <span className="relative flex h-2 w-2">
-                                <span className="absolute h-full w-full animate-ping rounded-full bg-purple-400 opacity-40" />
-                                <span className="relative h-2 w-2 rounded-full bg-purple-400" />
-                            </span>
-
-                            <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-purple-200">
-                                Brainwave / Collaboration Hub
-                            </span>
-                        </div>
-
-                        <p className="mb-5 text-xs font-semibold uppercase tracking-[0.25em] text-slate-500">
-                            Artificial intelligence ecosystem
-                        </p>
-
-                        <h1 className="max-w-3xl text-4xl font-black leading-[1.08] tracking-tight text-white sm:text-6xl xl:text-7xl">
-                            Intelligence
-                            <span className="mt-2 block bg-gradient-to-r from-pink-400 via-purple-400 to-cyan-300 bg-clip-text text-transparent">
-                                without limits.
-                            </span>
-                        </h1>
-
-                        <p className="mt-7 max-w-xl text-base leading-8 text-slate-400 sm:text-lg">
-                            Discover AI assistants, explore their
-                            capabilities and find new ways to approach
-                            everyday tasks, creative projects and
-                            software development.
-                        </p>
-
-                        <div className="mt-9 flex flex-wrap gap-3">
-                            <a href="#ai-models" className="group inline-flex items-center gap-3 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 px-6 py-4 text-sm font-bold text-white shadow-lg shadow-purple-900/20 transition duration-300 hover:-translate-y-1 hover:from-purple-500 hover:to-indigo-500 focus:outline-none focus:ring-2 focus:ring-purple-300">
-                                Explore AI assistants
-
-                                <FaArrowRight className="text-xs transition-transform group-hover:translate-x-1" />
-                            </a>
-
-                            <a href="#platform-features" className="inline-flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.035] px-6 py-4 text-sm font-bold text-slate-200 transition hover:border-purple-400/40 hover:bg-purple-500/[0.08] focus:outline-none focus:ring-2 focus:ring-purple-300">
-                                Discover capabilities
-                            </a>
-                        </div>
-
-                        <div className="mt-9 flex flex-wrap gap-x-7 gap-y-3 text-xs text-slate-500">
-                            <span className="flex items-center gap-2">
-                                <FaCheckCircle className="text-emerald-400" />
-                                Multiple AI platforms
-                            </span>
-
-                            <span className="flex items-center gap-2">
-                                <FaCheckCircle className="text-emerald-400" />
-                                Modular workspace concept
-                            </span>
-                        </div>
-
-                        <div className="mt-12 grid max-w-lg grid-cols-3 border-t border-white/[0.08] pt-7">
-                            <div>
-                                <p className="text-2xl font-black text-white">
-                                    03
-                                </p>
-                                <p className="mt-1 text-[10px] uppercase tracking-wider text-slate-500">
-                                    Platforms
-                                </p>
+                    <div className="relative z-10 flex flex-col justify-between gap-7 lg:flex-row lg:items-center">
+                        <div className="max-w-2xl">
+                            <div className="mb-5 flex items-center gap-2">
+                                <span className="h-2 w-2 rounded-full bg-emerald-400" />
+                                <span className="text-xs font-semibold uppercase tracking-[0.2em] text-emerald-300">
+                                    Brainwave / Collaboration System
+                                </span>
                             </div>
 
-                            <div className="border-l border-white/[0.08] pl-5">
-                                <p className="text-2xl font-black text-white">
-                                    06
-                                </p>
-                                <p className="mt-1 text-[10px] uppercase tracking-wider text-slate-500">
-                                    Capabilities
-                                </p>
-                            </div>
-
-                            <div className="border-l border-white/[0.08] pl-5">
-                                <p className="text-2xl font-black text-white">
-                                    01
-                                </p>
-                                <p className="mt-1 text-[10px] uppercase tracking-wider text-slate-500">
+                            <h2 className="text-3xl font-bold tracking-tight text-white md:text-5xl">
+                                Collaboration
+                                <span className="block bg-gradient-to-r from-violet-400 via-fuchsia-400 to-cyan-300 bg-clip-text text-transparent">
                                     Workspace
-                                </p>
+                                </span>
+                            </h2>
+
+                            <p className="mt-5 max-w-xl text-sm leading-7 text-slate-400 md:text-base">
+                                A centralized environment for project
+                                coordination, task management and team
+                                performance monitoring within the Brainwave
+                                information system.
+                            </p>
+
+                            <div className="mt-7 flex flex-wrap gap-3">
+                                <button type="button" onClick={createTask} className="flex items-center gap-2 rounded-xl bg-violet-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-violet-500">
+                                    <FiPlus size={17} />
+                                    Create new task
+                                </button>
+
+                                <button type="button" onClick={() => setActiveTab("projects")} className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-5 py-3 text-sm font-semibold text-slate-200 transition hover:bg-white/10">
+                                    View projects
+                                    <FiArrowUpRight />
+                                </button>
+                            </div>
+                        </div>
+
+                        <div className="relative hidden w-full max-w-[320px] lg:block">
+
+                            <img src={service} alt="Brainwave collaboration technology illustration" className="h-52 w-full rounded-2xl object-cover opacity-90" />
+
+                            <div className="absolute inset-0 rounded-2xl bg-gradient-to-t from-[#17132a]/70 to-transparent" />
+
+                            <div className="absolute bottom-4 left-4 rounded-xl border border-white/20 bg-black/30 px-4 py-2 backdrop-blur-md">
+                                <div className="flex items-center gap-2 text-xs font-semibold text-cyan-300">
+                                    <FiZap />
+                                    Connected workspace
+                                </div>
                             </div>
                         </div>
                     </div>
+                </div>
 
-                    <div className="relative mx-auto w-full max-w-lg">
-                        <div className="relative overflow-hidden rounded-[28px] border border-white/10 bg-[#0c0a18] shadow-2xl shadow-purple-950/20">
-
-                            <div className="flex items-center justify-between border-b border-white/[0.07] px-5 py-5 sm:px-6">
-                                <div className="flex items-center gap-3">
-                                    <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-purple-400/20 bg-purple-500/10 text-lg text-purple-300">
-                                        <FaBrain />
-                                    </div>
-
-                                    <div>
-                                        <p className="text-sm font-bold text-white">
-                                            AI Explorer
-                                        </p>
-                                        <p className="mt-1 text-[11px] text-slate-500">
-                                            Assistant comparison interface
-                                        </p>
-                                    </div>
-                                </div>
-
-                                <SmallLabel>Interactive</SmallLabel>
-                            </div>
-
-                            <div className="p-5 sm:p-6">
-                                <div className="mb-5 flex items-center justify-between">
-                                    <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500">
-                                        Select an assistant
-                                    </p>
-
-                                    <span className="text-[10px] text-slate-600">
-                                        03 available
-                                    </span>
-                                </div>
-
-                                <div className="space-y-3">
-                                    {aiModels.map((model) => {
-                                        const active = model.id === selectedModelId;
-
-                                        return (
-                                            <button
-                                                key={model.id}
-                                                type="button"
-                                                onClick={() =>
-                                                    handleModelSelect(model.id)
-                                                }
-                                                aria-pressed={active}
-                                                className={`group flex w-full items-center gap-4 rounded-2xl border p-4 text-left transition duration-300 focus:outline-none focus:ring-2 focus:ring-purple-400/50 ${
-                                                    active ? `${model.border} ${model.soft}` : "border-white/[0.07] bg-white/[0.015] hover:border-white/20 hover:bg-white/[0.04]"
-                                                }`}
-                                            >
-                                                <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${model.gradient} text-lg text-white shadow-lg transition group-hover:scale-105`}>
-                                                    {model.icon}
-                                                </div>
-
-                                                <div className="min-w-0 flex-1">
-                                                    <div className="flex flex-wrap items-center gap-2">
-                                                        <span className="font-bold text-white">
-                                                            {model.name}
-                                                        </span>
-
-                                                        {active && (
-                                                            <span className={`rounded-full border ${model.border} bg-black/20 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider ${model.text}`}>
-                                                                Selected
-                                                            </span>
-                                                        )}
-                                                    </div>
-
-                                                    <p className="mt-1 text-xs text-slate-500">
-                                                        {model.category}
-                                                    </p>
-                                                </div>
-
-                                                <FaArrowRight
-                                                    className={`shrink-0 text-xs transition group-hover:translate-x-1 ${
-                                                        active ? model.text : "text-slate-600"
-                                                    }`}
-                                                />
-                                            </button>
-                                        );
-                                    })}
-                                </div>
-
-                                <div aria-live="polite" className="mt-5 rounded-2xl border border-white/[0.08] bg-gradient-to-br from-white/[0.055] to-transparent p-5">
-                                    <div className="flex items-center justify-between gap-3">
-                                        <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500">
-                                            Selected assistant
-                                        </span>
-
-                                        <span className={`text-xs font-bold ${selectedModel.text}`}>
-                                            {selectedModel.provider}
-                                        </span>
-                                    </div>
-
-                                    <h3 className="mt-3 text-xl font-black text-white">
-                                        {selectedModel.name}
-                                    </h3>
-
-                                    <p className="mt-2 text-sm leading-6 text-slate-400">
-                                        {selectedModel.bestFor}
-                                    </p>
-
-                                    <div className="mt-4 flex flex-wrap gap-2">
-                                        {selectedModel.capabilities.map(
-                                            (capability) => (
-                                                <CapabilityTag
-                                                    key={capability}
-                                                    active
-                                                >
-                                                    {capability}
-                                                </CapabilityTag>
-                                            )
-                                        )}
-                                    </div>
-                                </div>
-
-                                <p className="mt-4 text-[10px] leading-5 text-slate-600">
-                                    This interactive section presents general
-                                    information about AI platforms. It does not
-                                    establish a connection to external AI
-                                    services.
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-                </header>
-
-                <section className="mb-28" aria-labelledby="overview-heading">
-                    <SectionHeading
-                        number="01"
-                        eyebrow="Platform overview"
-                        title="One workspace. Multiple possibilities."
-                        description="A concise overview of the AI platforms, development concepts and capabilities presented in Brainwave."
-                    />
+                <div className="space-y-8 px-4 py-7 md:px-8">
 
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                        {overviewItems.map((item, index) => (
-                            <article
-                                key={item.label}
-                                className="group relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0d0b19] p-6 transition duration-300 hover:-translate-y-1 hover:border-purple-400/30"
-                            >
-                                <div className="mb-6 flex items-start justify-between">
-                                    <span className="text-[10px] font-bold tracking-[0.18em] text-slate-600">
-                                        OVERVIEW / 0{index + 1}
-                                    </span>
+                        <StatCard
+                            icon={FiLayers}
+                            title="Total Projects"
+                            value={PROJECTS.length}
+                            description="Registered workspace projects"
+                            color="#a78bfa"
+                        />
 
-                                    <div
-                                        className={`flex h-11 w-11 items-center justify-center rounded-xl ${item.soft} ${item.color} text-lg transition group-hover:scale-110`}
-                                    >
-                                        {item.icon}
-                                    </div>
-                                </div>
+                        <StatCard
+                            icon={FiUsers}
+                            title="Team Members"
+                            value={TEAM.length}
+                            description="Project collaboration members"
+                            color="#22d3ee"
+                        />
 
-                                <p className="text-4xl font-black tracking-tight text-white">
-                                    {item.value}
-                                </p>
+                        <StatCard
+                            icon={FiActivity}
+                            title="In Progress"
+                            value={inProgress}
+                            description="Currently active tasks"
+                            color="#f472b6"
+                        />
 
-                                <h3 className="mt-3 text-sm font-bold text-slate-200">
-                                    {item.label}
-                                </h3>
-
-                                <p className="mt-2 text-xs leading-6 text-slate-500">
-                                    {item.description}
-                                </p>
-
-                                <div className="mt-6 h-px w-full bg-white/[0.06]">
-                                    <div
-                                        className={`h-px w-1/3 ${item.color.replace(
-                                            "text-",
-                                            "bg-"
-                                        )}`}
-                                    />
-                                </div>
-                            </article>
-                        ))}
+                        <StatCard
+                            icon={FiCheckCircle}
+                            title="Completed Tasks"
+                            value={completed}
+                            description={`${completion}% overall completion`}
+                            color="#34d399"
+                        />
                     </div>
-                </section>
 
-                <section id="ai-models" aria-labelledby="models-heading" className="mb-28 scroll-mt-28">
-                    <SectionHeading
-                        number="02"
-                        eyebrow="AI platforms"
-                        title="Choose your AI assistant."
-                        description="Explore different AI platforms and compare their general areas of application and key capabilities."
-                    />
-
-                    <div className="grid gap-5 lg:grid-cols-3">
-                        {aiModels.map((model) => {
-                            const active =
-                                model.id === selectedModelId;
+                    <div className="flex flex-wrap gap-2 border-b border-white/[0.08] pb-4">
+                        {tabs.map((tab) => {
+                            const Icon = tab.icon;
 
                             return (
                                 <button
-                                    key={model.id}
+                                    key={tab.id}
                                     type="button"
-                                    onClick={() =>
-                                        handleModelSelect(model.id)
-                                    }
-                                    aria-pressed={active}
-                                    className={`group relative flex h-full flex-col overflow-hidden rounded-3xl border p-6 text-left transition duration-300 hover:-translate-y-1 focus:outline-none focus:ring-2 focus:ring-purple-400/50 sm:p-7 ${
-                                        active ? `${model.border} bg-[#100d1d]` : "border-white/[0.08] bg-[#0d0b19] hover:border-white/20"
+                                    onClick={() => setActiveTab(tab.id)}
+                                    className={`flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold transition ${
+                                        activeTab === tab.id ? "bg-violet-600 text-white shadow-lg shadow-violet-950/30" : "text-slate-400 hover:bg-white/[0.06] hover:text-white"
                                     }`}
                                 >
-                                    <div
-                                        className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${model.gradient} transition-opacity ${
-                                            active ? "opacity-100" : "opacity-0 group-hover:opacity-100"
-                                        }`}
-                                    />
-
-                                    <div className="flex items-start justify-between gap-4">
-                                        <div
-                                            className={`flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br ${model.gradient} text-xl text-white shadow-lg transition group-hover:scale-105`}
-                                        >
-                                            {model.icon}
-                                        </div>
-
-                                        <span
-                                            className={`rounded-full border px-3 py-1.5 text-[9px] font-bold uppercase tracking-wider ${
-                                                active ? `${model.border} ${model.text} bg-black/20` : "border-white/10 text-slate-500"
-                                            }`}
-                                        >
-                                            {active ? "Selected" : "Explore"}
-                                        </span>
-                                    </div>
-
-                                    <p className="mt-7 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500">
-                                        {model.provider}
-                                    </p>
-
-                                    <h3 className="mt-2 text-2xl font-black text-white">
-                                        {model.name}
-                                    </h3>
-
-                                    <p className="mt-3 text-sm leading-7 text-slate-400">
-                                        {model.description}
-                                    </p>
-
-                                    <div className="mt-7">
-                                        <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500">
-                                            Main capabilities
-                                        </p>
-
-                                        <div className="flex flex-wrap gap-2">
-                                            {model.capabilities.map(
-                                                (capability) => (
-                                                    <CapabilityTag
-                                                        key={capability}
-                                                        active={active}
-                                                    >
-                                                        {capability}
-                                                    </CapabilityTag>
-                                                )
-                                            )}
-                                        </div>
-                                    </div>
-
-                                    <div className="mt-auto flex items-center justify-between gap-3 border-t border-white/[0.07] pt-5 mt-7">
-                                        <span className="text-xs font-semibold text-slate-500">
-                                            {model.category}
-                                        </span>
-
-                                        <span className={`flex items-center gap-2 text-xs font-bold ${model.text}`}>
-                                            View details
-                                            <FaArrowRight className="transition-transform group-hover:translate-x-1" />
-                                        </span>
-                                    </div>
+                                    <Icon size={17} />
+                                    {tab.label}
                                 </button>
                             );
                         })}
                     </div>
 
-                    <div aria-live="polite" className="mt-7 overflow-hidden rounded-3xl border border-purple-400/20 bg-[#0d0b19]">
-                        <div className="grid gap-6 p-6 sm:p-8 lg:grid-cols-[1fr_auto] lg:items-center">
+                    {activeTab === "overview" && (
+                        <div className="space-y-8">
+                            <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
+
+                                <div className="rounded-2xl border border-white/[0.08] bg-[#171529] p-6 xl:col-span-2">
+                                    <div className="flex items-center justify-between gap-3">
+                                        <div>
+                                            <h3 className="text-xl font-bold">
+                                                Project performance
+                                            </h3>
+                                            <p className="mt-1 text-sm text-slate-400">
+                                                Overall task completion status
+                                            </p>
+                                        </div>
+
+                                        <FiTarget className="text-violet-400" size={25} />
+                                    </div>
+
+                                    <div className="mt-8 flex flex-col items-center gap-7 sm:flex-row">
+                                        <div className="relative flex h-36 w-36 shrink-0 items-center justify-center rounded-full"
+                                             style={{
+                                                 background: `conic-gradient(#8b5cf6 ${completion}%, #29243e ${completion}% 100%)`
+                                             }}
+                                        >
+                                            <div className="flex h-28 w-28 flex-col items-center justify-center rounded-full bg-[#171529]">
+                                                <span className="text-3xl font-bold">
+                                                    {completion}%
+                                                </span>
+                                                <span className="text-[10px] uppercase tracking-wider text-slate-500">
+                                                    Completed
+                                                </span>
+                                            </div>
+                                        </div>
+
+                                        <div className="w-full space-y-5">
+                                            {COLUMNS.map((column) => {
+                                                const count = tasks.filter(
+                                                    (task) => task.status === column.id
+                                                ).length;
+
+                                                return (
+                                                    <div key={column.id}>
+                                                        <div className="mb-2 flex justify-between text-sm">
+                                                            <span className="text-slate-400">
+                                                                {column.label}
+                                                            </span>
+                                                            <span className="font-semibold text-white">
+                                                                {count}
+                                                            </span>
+                                                        </div>
+
+                                                        <ProgressBar
+                                                            value={
+                                                                tasks.length ? count / tasks.length * 100 : 0
+                                                            }
+                                                            color={column.color}
+                                                        />
+                                                    </div>
+                                                );
+                                            })}
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div className="rounded-2xl border border-white/[0.08] bg-[#171529] p-6">
+                                    <div className="flex items-center justify-between">
+                                        <h3 className="text-xl font-bold">
+                                            Team availability
+                                        </h3>
+                                        <FiUsers className="text-cyan-400" size={22} />
+                                    </div>
+
+                                    <p className="mt-1 text-sm text-slate-400">
+                                        Workspace member status
+                                    </p>
+
+                                    <div className="mt-6 space-y-5">
+                                        {TEAM.map((member) => (
+
+                                            <div key={member.id} className="flex items-center justify-between gap-3">
+                                                <div className="flex items-center gap-3">
+                                                    <Avatar member={member} size="large" />
+
+                                                    <div>
+                                                        <p className="text-sm font-semibold">
+                                                            {member.name}
+                                                        </p>
+                                                        <p className="text-xs text-slate-500">
+                                                            {member.role}
+                                                        </p>
+                                                    </div>
+                                                </div>
+
+                                                <span className={`h-2 w-2 rounded-full ${
+                                                    member.online ? "bg-emerald-400" : "bg-slate-500"
+                                                }`} />
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div>
+                                <div className="mb-5 flex items-center justify-between">
+                                    <div>
+                                        <h3 className="text-xl font-bold">
+                                            Featured projects
+                                        </h3>
+                                        <p className="mt-1 text-sm text-slate-400">
+                                            Overview of current development projects
+                                        </p>
+                                    </div>
+
+                                    <button type="button" onClick={() => setActiveTab("projects")} className="text-sm font-semibold text-violet-400 hover:text-violet-300">
+                                        View all
+                                    </button>
+                                </div>
+
+                                <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+                                    {PROJECTS.map((project) => (
+                                        <ProjectCard
+                                            key={project.id}
+                                            project={project}
+                                            tasks={tasks}
+                                            onOpen={() => openProject(project.id)}
+                                        />
+                                    ))}
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    {activeTab === "projects" && (
+                        <div className="space-y-6">
+                            <div>
+                                <h3 className="text-2xl font-bold">
+                                    Project management
+                                </h3>
+                                <p className="mt-2 text-sm text-slate-400">
+                                    Manage development projects and monitor their progress.
+                                </p>
+                            </div>
+
+                            <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+                                {PROJECTS.map((project) => (
+                                    <ProjectCard
+                                        key={project.id}
+                                        project={project}
+                                        tasks={tasks}
+                                        onOpen={() => openProject(project.id)}
+                                    />
+                                ))}
+                            </div>
+                        </div>
+                    )}
+
+                    {activeTab === "board" && (
+                        <div className="space-y-5">
+                            <div className="flex flex-wrap items-center justify-between gap-4">
+                                <div>
+                                    <h3 className="text-2xl font-bold">
+                                        Task management
+                                    </h3>
+                                    <p className="mt-2 text-sm text-slate-400">
+                                        Organize assignments and monitor development stages.
+                                    </p>
+                                </div>
+
+                                <button type="button" onClick={createTask} className="flex items-center gap-2 rounded-xl bg-violet-600 px-4 py-3 text-sm font-semibold hover:bg-violet-500">
+                                    <FiPlus />
+                                    Add task
+                                </button>
+                            </div>
+
+                            <div className="flex flex-wrap gap-3 rounded-2xl border border-white/[0.08] bg-[#171529] p-4">
+                                <div className="flex min-w-[180px] flex-1 items-center gap-3 rounded-xl border border-white/[0.08] bg-[#100e1d] px-4">
+                                    <FiSearch className="text-slate-500" />
+                                    <input
+                                        value={search}
+                                        onChange={(e) => setSearch(e.target.value)}
+                                        placeholder="Search tasks..."
+                                        className="w-full bg-transparent py-3 text-sm text-white outline-none"
+                                    />
+                                </div>
+
+                                <select value={selectedProject} onChange={(e) => setSelectedProject(e.target.value)} aria-label="Filter by project" className="rounded-xl border border-white/[0.08] bg-[#100e1d] px-4 py-3 text-sm text-slate-300 outline-none">
+                                    <option value="all">All projects</option>
+                                    {PROJECTS.map((project) => (
+                                        <option key={project.id} value={project.id}>
+                                            {project.name}
+                                        </option>
+                                    ))}
+                                </select>
+
+                                <select value={priorityFilter} onChange={(e) => setPriorityFilter(e.target.value)} aria-label="Filter by priority" className="rounded-xl border border-white/[0.08] bg-[#100e1d] px-4 py-3 text-sm text-slate-300 outline-none">
+                                    <option value="all">All priorities</option>
+                                    {Object.keys(PRIORITIES).map((priority) => (
+                                        <option key={priority} value={priority}>
+                                            {priority}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+
+                            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                                {COLUMNS.map((column) => {
+                                    const columnTasks = filteredTasks.filter(
+                                        (task) => task.status === column.id
+                                    );
+
+                                    return (
+                                        <div key={column.id} className="rounded-2xl border border-white/[0.08] bg-[#151326] p-3">
+
+                                            <div className="mb-4 flex items-center justify-between border-b-2 pb-3" style={{ borderColor: column.color }}>
+
+                                                <div className="flex items-center gap-2">
+                                                    <span
+                                                        className="h-2 w-2 rounded-full"
+                                                        style={{ backgroundColor: column.color }}
+                                                    />
+                                                    <h4 className="text-sm font-semibold">
+                                                        {column.label}
+                                                    </h4>
+                                                </div>
+
+                                                <span className="rounded-lg bg-white/[0.07] px-2 py-1 text-xs text-slate-300">
+                                                    {columnTasks.length}
+                                                </span>
+                                            </div>
+
+                                            <div className="space-y-3">
+                                                {columnTasks.map((task) => (
+                                                    <TaskCard
+                                                        key={task.id}
+                                                        task={task}
+                                                        onEdit={() => setEditingTask(task)}
+                                                        onMove={(status) =>
+                                                            moveTask(task.id, status)
+                                                        }
+                                                    />
+                                                ))}
+
+                                                {columnTasks.length === 0 && (
+                                                    <div className="rounded-xl border border-dashed border-white/10 py-8 text-center text-xs text-slate-500">
+                                                        No tasks available
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        </div>
+                    )}
+
+                    {activeTab === "team" && (
+                        <div className="space-y-6">
+                            <div>
+                                <h3 className="text-2xl font-bold">
+                                    Team directory
+                                </h3>
+                                <p className="mt-2 text-sm text-slate-400">
+                                    Members, responsibilities and task distribution.
+                                </p>
+                            </div>
+
+                            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+                                {TEAM.map((member) => {
+                                    const assigned = tasks.filter((task) => task.assignee === member.id);
+
+                                    const done = assigned.filter((task) => task.status === "done").length;
+
+                                    const percent = assigned.length ? Math.round(done / assigned.length * 100) : 0;
+
+                                    return (
+
+                                        <div key={member.id} className="rounded-2xl border border-white/[0.08] bg-[#171529] p-5 transition hover:border-violet-400/30">
+                                            <div className="flex items-center gap-3">
+                                                <Avatar member={member} size="large" />
+
+                                                <div>
+                                                    <h4 className="font-semibold text-white">
+                                                        {member.name}
+                                                    </h4>
+                                                    <p className="text-xs text-slate-400">
+                                                        {member.role}
+                                                    </p>
+                                                </div>
+                                            </div>
+
+                                            <div className="mt-6 flex justify-between text-sm">
+                                                <span className="text-slate-400">
+                                                    Assigned tasks
+                                                </span>
+                                                <span className="font-semibold">
+                                                    {assigned.length}
+                                                </span>
+                                            </div>
+
+                                            <div className="mb-2 mt-4 flex justify-between text-xs">
+                                                <span className="text-slate-400">
+                                                    Completed
+                                                </span>
+                                                <span className="text-white">
+                                                    {percent}%
+                                                </span>
+                                            </div>
+
+                                            <ProgressBar value={percent} color={member.color} />
+
+                                            <div className="mt-5 flex items-center gap-2 text-xs">
+                                                <span className={`h-2 w-2 rounded-full ${
+                                                    member.online ? "bg-emerald-400" : "bg-slate-500"
+                                                }`} />
+                                                <span className="text-slate-400">
+                                                    {member.online ? "Available" : "Offline"}
+                                                </span>
+                                            </div>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        </div>
+                    )}
+
+                    {activeTab === "activity" && (
+                        <div className="space-y-5">
+                            <div>
+                                <h3 className="text-2xl font-bold">
+                                    Activity history
+                                </h3>
+                                <p className="mt-2 text-sm text-slate-400">
+                                    Records of changes made in the workspace.
+                                </p>
+                            </div>
+
+                            <div className="rounded-2xl border border-white/[0.08] bg-[#171529] p-5 md:p-7">
+                                <div className="space-y-5">
+                                    {activity.map((entry) => (
+                                        <div key={entry.id} className="flex gap-4 border-b border-white/[0.06] pb-5 last:border-0 last:pb-0">
+                                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-500/10 text-violet-400">
+                                                {entry.type === "system" ? <FiCpu /> : <FiActivity />
+                                                }
+                                            </div>
+
+                                            <div className="min-w-0 flex-1">
+                                                <p className="text-sm leading-relaxed text-slate-200">
+                                                    {entry.message}
+                                                </p>
+
+                                                <p className="mt-2 text-xs text-slate-500">
+                                                    {new Date(entry.time).toLocaleString("en-GB", {
+                                                        day: "2-digit",
+                                                        month: "short",
+                                                        year: "numeric",
+                                                        hour: "2-digit",
+                                                        minute: "2-digit"
+                                                    })}
+                                                </p>
+                                            </div>
+                                        </div>
+                                    ))}
+
+                                    {activity.length === 0 && (
+                                        <p className="py-8 text-center text-sm text-slate-500">
+                                            No activity recorded yet.
+                                        </p>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    <div className="rounded-2xl border border-violet-500/20 bg-gradient-to-r from-[#201735] via-[#19172c] to-[#102432] p-6">
+                        <div className="flex flex-col justify-between gap-5 md:flex-row md:items-center">
                             <div className="flex items-start gap-4">
-                                <div
-                                    className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br ${selectedModel.gradient} text-xl text-white`}
-                                >
-                                    {selectedModel.icon}
+                                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-violet-500/15 text-violet-300">
+                                    <FiTarget size={23} />
                                 </div>
 
                                 <div>
-                                    <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500">
-                                        Assistant overview
-                                    </p>
-
-                                    <h3 className="mt-2 text-2xl font-black text-white">
-                                        {selectedModel.name}
+                                    <h3 className="font-bold text-white">
+                                        Workspace performance
                                     </h3>
-
-                                    <p className="mt-2 max-w-2xl text-sm leading-7 text-slate-400">
-                                        {selectedModel.bestFor}
+                                    <p className="mt-1 text-sm text-slate-400">
+                                        Current completion across all projects.
                                     </p>
                                 </div>
                             </div>
 
-                            <div className="rounded-2xl border border-white/[0.08] bg-black/25 p-5 lg:min-w-56">
-                                <p className="text-xs text-slate-500">
-                                    Platform category
-                                </p>
-
-                                <p
-                                    className={`mt-2 font-bold ${selectedModel.text}`}
-                                >
-                                    {selectedModel.category}
-                                </p>
-
-                                <div className="mt-4 flex items-center gap-2 text-xs text-slate-500">
-                                    <FaLayerGroup />
-                                    {selectedModel.capabilities.length}{" "}
-                                    capabilities
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </section>
-
-                <section id="ai-versions" aria-labelledby="versions-heading" className="mb-28 scroll-mt-28">
-
-                    <SectionHeading
-                        number="03"
-                        eyebrow="Platform development"
-                        title="Explore the generations."
-                        description="Different conceptual directions illustrating how the Brainwave platform can evolve and adapt to changing requirements."
-                    />
-
-                    <div className="grid gap-6 md:grid-cols-2">
-                        {versions.map((version) => {
-                            const expanded =
-                                expandedVersion === version.id;
-
-                            return (
-                                <article key={version.id} className="group overflow-hidden rounded-3xl border border-white/[0.08] bg-[#0d0b19] transition duration-300 hover:-translate-y-1 hover:border-purple-400/30">
-                                    <div className="relative h-56 overflow-hidden sm:h-64">
-                                        <img
-                                            src={version.image}
-                                            alt={`${version.title} concept`}
-                                            loading="lazy"
-                                            className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
-                                        />
-
-                                        <div className="absolute inset-0 bg-gradient-to-t from-[#080611] via-[#080611]/35 to-transparent" />
-
-                                        <div className="absolute left-5 top-5 flex flex-wrap gap-2">
-                                            <span className="rounded-lg border border-white/15 bg-black/60 px-3 py-1.5 text-[9px] font-black tracking-[0.15em] text-white backdrop-blur-md">
-                                                {version.badge}
-                                            </span>
-
-                                            <span className="rounded-lg border border-white/10 bg-black/50 px-3 py-1.5 text-[9px] font-bold text-slate-300 backdrop-blur-md">
-                                                CONCEPT {version.number}
-                                            </span>
-                                        </div>
-
-                                        <div className="absolute bottom-5 left-5 right-5">
-                                            <p className={`text-xs font-bold ${version.color}`}>
-                                                {version.subtitle}
-                                            </p>
-
-                                            <h3 className="mt-2 text-2xl font-black text-white sm:text-3xl">
-                                                {version.title}
-                                            </h3>
-
-                                            <div
-                                                className={`mt-3 h-0.5 w-16 rounded-full bg-gradient-to-r ${version.gradient}`}
-                                            />
-                                        </div>
-                                    </div>
-
-                                    <div className="p-6 sm:p-7">
-                                        <p className="text-sm leading-7 text-slate-400">
-                                            {version.description}
-                                        </p>
-
-                                        <div className="mt-5 flex items-center gap-3">
-                                            <span
-                                                className={`h-2 w-2 rounded-full bg-gradient-to-r ${version.gradient}`}
-                                            />
-
-                                            <span className="text-xs font-medium text-slate-400">
-                                                {version.status}
-                                            </span>
-                                        </div>
-
-                                        <button
-                                            type="button"
-                                            onClick={() =>
-                                                toggleVersion(version.id)
-                                            }
-                                            aria-expanded={expanded}
-                                            className="mt-6 flex w-full items-center justify-between border-t border-white/[0.07] pt-5 text-left text-sm font-bold text-slate-300 transition hover:text-white focus:outline-none focus:ring-2 focus:ring-purple-400/40"
-                                        >
-                                            {expanded ? "Hide details" : "Explore concept"}
-
-                                            <FaChevronDown
-                                                className={`text-xs transition-transform duration-300 ${
-                                                    expanded ? "rotate-180 text-purple-300" : "text-slate-500"
-                                                }`}
-                                            />
-                                        </button>
-
-                                        {expanded && (
-                                            <div className="mt-5 space-y-4 rounded-xl border border-white/[0.06] bg-black/20 p-4">
-                                                {version.highlights.map(
-                                                    (highlight) => (
-                                                        <div
-                                                            key={highlight}
-                                                            className="flex items-start gap-3 text-sm text-slate-400"
-                                                        >
-                                                            <FaCheck
-                                                                className={`mt-1 shrink-0 ${version.color}`}
-                                                            />
-
-                                                            <span>
-                                                                {highlight}
-                                                            </span>
-                                                        </div>
-                                                    )
-                                                )}
-                                            </div>
-                                        )}
-                                    </div>
-                                </article>
-                            );
-                        })}
-                    </div>
-
-                    <div className="mt-6 flex items-start gap-3 rounded-xl border border-white/[0.06] bg-white/[0.02] p-4">
-                        <FaLightbulb className="mt-0.5 shrink-0 text-amber-300" />
-
-                        <p className="text-xs leading-6 text-slate-500">
-                            The generation labels represent conceptual
-                            development directions within the project and do
-                            not indicate official software releases.
-                        </p>
-                    </div>
-                </section>
-
-                <section id="platform-features" aria-labelledby="features-heading" className="scroll-mt-28">
-
-                    <SectionHeading
-                        number="04"
-                        eyebrow="Core capabilities"
-                        title="Designed for better workflows."
-                        description="Explore the main areas where AI assistance and modular application design can support everyday activities."
-                    />
-
-                    <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-                        {features.map((feature) => {
-                            const expanded =
-                                expandedFeature === feature.id;
-
-                            return (
-                                <article
-                                    key={feature.id}
-                                    className={`group relative overflow-hidden rounded-2xl border bg-[#0d0b19] p-6 transition duration-300 hover:-translate-y-1 hover:border-white/20 ${
-                                        expanded ? "border-white/20" : "border-white/[0.08]"
-                                    }`}
-                                >
-                                    <div className="flex items-start justify-between gap-4">
-                                        <div
-                                            className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] ${feature.soft} ${feature.color} text-lg transition group-hover:scale-105`}
-                                        >
-                                            {feature.icon}
-                                        </div>
-
-                                        <span className="rounded-lg border border-white/[0.07] bg-white/[0.025] px-2.5 py-1.5 text-[9px] font-bold uppercase tracking-wider text-slate-500">
-                                            {feature.category}
-                                        </span>
-                                    </div>
-
-                                    <p className="mt-6 text-[9px] font-bold uppercase tracking-[0.18em] text-slate-600">
-                                        Capability {feature.number}
-                                    </p>
-
-                                    <h3 className="mt-2 text-lg font-bold text-white">
-                                        {feature.title}
-                                    </h3>
-
-                                    <p className="mt-4 text-sm leading-7 text-slate-400">
-                                        {feature.description}
-                                    </p>
-
-                                    <button
-                                        type="button"
-                                        onClick={() =>
-                                            toggleFeature(feature.id)
-                                        }
-                                        aria-expanded={expanded}
-                                        className={`mt-6 flex w-full items-center justify-between border-t border-white/[0.07] pt-5 text-left text-xs font-bold ${feature.color} transition hover:text-white focus:outline-none focus:ring-2 focus:ring-purple-400/40`}
-                                    >
-                                        {expanded ? "Show less" : "Explore applications"}
-
-                                        <FaChevronDown
-                                            className={`text-[10px] transition-transform duration-300 ${
-                                                expanded ? "rotate-180" : ""
-                                            }`}
-                                        />
-                                    </button>
-
-                                    {expanded && (
-                                        <div className="mt-5 space-y-4 rounded-xl border border-white/[0.06] bg-black/25 p-4">
-                                            {feature.details.map((detail) => (
-                                                <div
-                                                    key={detail}
-                                                    className="flex items-start gap-3 text-xs leading-6 text-slate-400"
-                                                >
-                                                    <FaCheck
-                                                        className={`mt-1 shrink-0 ${feature.color}`}
-                                                    />
-
-                                                    <span>{detail}</span>
-                                                </div>
-                                            ))}
-                                        </div>
-                                    )}
-                                </article>
-                            );
-                        })}
-                    </div>
-                </section>
-
-                <section className="mt-28">
-                    <div className="mb-10">
-                        <div className="mb-4 flex items-center gap-3">
-                            <span className="h-px w-7 bg-cyan-400/70" />
-
-                            <p className="text-[10px] font-bold uppercase tracking-[0.25em] text-cyan-300">
-                                Integration approach
-                            </p>
-                        </div>
-
-                        <h2 className="max-w-3xl text-3xl font-black leading-tight text-white sm:text-4xl">
-                            A modular foundation for
-                            <span className="text-cyan-300">
-                                {" "}collaboration.
-                            </span>
-                        </h2>
-
-                        <p className="mt-5 max-w-2xl text-sm leading-7 text-slate-400">
-                            Brainwave is organized around a modular
-                            application concept. Individual interface
-                            components and service integrations can be
-                            developed and maintained as separate parts
-                            of the platform.
-                        </p>
-                    </div>
-
-                    <div className="grid gap-4 lg:grid-cols-3">
-                        <article className="rounded-2xl border border-white/[0.08] bg-[#0d0b19] p-6">
-                            <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-xl bg-purple-500/10 text-lg text-purple-300">
-                                <FaCubes />
-                            </div>
-
-                            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                                Layer 01
-                            </p>
-
-                            <h3 className="mt-2 text-lg font-bold text-white">
-                                User interface
-                            </h3>
-
-                            <p className="mt-3 text-sm leading-7 text-slate-400">
-                                React-based interface components provide
-                                navigation, interactive controls and
-                                consistent presentation of information.
-                            </p>
-                        </article>
-
-                        <article className="rounded-2xl border border-white/[0.08] bg-[#0d0b19] p-6">
-                            <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-xl bg-cyan-500/10 text-lg text-cyan-300">
-                                <FaSitemap />
-                            </div>
-
-                            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                                Layer 02
-                            </p>
-
-                            <h3 className="mt-2 text-lg font-bold text-white">
-                                Application services
-                            </h3>
-
-                            <p className="mt-3 text-sm leading-7 text-slate-400">
-                                Server-side application logic provides
-                                a place for data processing, application
-                                operations and integration management.
-                            </p>
-                        </article>
-
-                        <article className="rounded-2xl border border-white/[0.08] bg-[#0d0b19] p-6">
-                            <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-xl bg-pink-500/10 text-lg text-pink-300">
-                                <FaNetworkWired />
-                            </div>
-
-                            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                                Layer 03
-                            </p>
-
-                            <h3 className="mt-2 text-lg font-bold text-white">
-                                External services
-                            </h3>
-
-                            <p className="mt-3 text-sm leading-7 text-slate-400">
-                                External platforms can be integrated
-                                through appropriate interfaces and
-                                controlled service connections.
-                            </p>
-                        </article>
-                    </div>
-
-                    <div className="mt-5 rounded-2xl border border-cyan-400/15 bg-cyan-500/[0.035] p-5 sm:p-6">
-                        <div className="flex items-start gap-4">
-                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-cyan-500/10 text-cyan-300">
-                                <FaRegLightbulb />
-                            </div>
-
-                            <div>
-                                <h3 className="text-sm font-bold text-white">
-                                    Architecture note
-                                </h3>
-
-                                <p className="mt-2 text-xs leading-6 text-slate-400">
-                                    This diagrammatic overview describes
-                                    the intended modular organization of
-                                    the application. The AI assistant
-                                    cards above are informational and
-                                    do not represent active API
-                                    integrations.
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-                </section>
-
-                <section className="mt-28">
-                    <div className="group relative overflow-hidden rounded-3xl border border-purple-400/20 bg-gradient-to-br from-[#190d2b] via-[#0d0b19] to-[#08131b] p-7 transition duration-500 hover:border-purple-300/35 sm:p-10 lg:p-12">
-
-                        <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-32 h-96 w-96 rounded-full bg-purple-500/15 blur-[110px]" />
-
-                        <div aria-hidden="true" className="pointer-events-none absolute -bottom-32 -left-20 h-80 w-80 rounded-full bg-cyan-500/[0.08] blur-[100px]" />
-
-                        <div className="relative flex flex-col gap-8 lg:flex-row lg:items-center lg:justify-between">
-                            <div className="max-w-2xl">
-                                <div className="mb-5 flex items-center gap-3 text-xs font-bold uppercase tracking-[0.22em] text-purple-300">
-                                    <FaLightbulb className="text-base" />
-                                    Discover new possibilities
-                                </div>
-
-                                <h2 className="text-3xl font-black leading-tight text-white sm:text-4xl">
-                                    Think further.
-                                    <span className="mt-2 block bg-gradient-to-r from-pink-400 via-purple-400 to-cyan-300 bg-clip-text text-transparent">
-                                        Create something better.
+                            <div className="min-w-[180px]">
+                                <div className="mb-2 flex justify-between text-sm">
+                                    <span className="text-slate-400">
+                                        Overall progress
                                     </span>
-                                </h2>
+                                    <span className="font-bold text-cyan-300">
+                                        {completion}%
+                                    </span>
+                                </div>
 
-                                <p className="mt-5 max-w-xl text-sm leading-7 text-slate-400 sm:text-base">
-                                    Explore different AI platforms,
-                                    discover useful capabilities and
-                                    develop a workflow that supports
-                                    your goals.
-                                </p>
+                                <ProgressBar value={completion} />
                             </div>
-
-                            <a
-                                href="#ai-models"
-                                className="group/button inline-flex shrink-0 items-center justify-center gap-3 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 px-6 py-4 text-sm font-black text-white transition duration-300 hover:-translate-y-1 hover:from-purple-500 hover:to-indigo-500 focus:outline-none focus:ring-2 focus:ring-purple-300"
-                            >
-                                Explore AI assistants
-
-                                <FaArrowRight className="text-xs transition-transform group-hover/button:translate-x-1" />
-                            </a>
                         </div>
-                    </div>
-                </section>
 
-                <footer className="mt-14 border-t border-white/[0.07] pt-8">
-                    <div className="flex flex-col items-center justify-between gap-6 sm:flex-row">
-                        <div className="flex items-center gap-3">
-                            <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-purple-400/25 bg-purple-500/10 text-purple-300">
-                                <FaBrain />
+                        <div className="mt-6 grid grid-cols-2 gap-3 border-t border-white/10 pt-5 sm:grid-cols-4">
+                            <div>
+                                <p className="text-2xl font-bold text-white">
+                                    {tasks.length}
+                                </p>
+                                <p className="mt-1 text-xs text-slate-500">
+                                    Total tasks
+                                </p>
                             </div>
 
                             <div>
-                                <p className="text-sm font-black tracking-wide text-white">
-                                    Brainwave
+                                <p className="text-2xl font-bold text-cyan-300">
+                                    {inProgress}
                                 </p>
+                                <p className="mt-1 text-xs text-slate-500">
+                                    In progress
+                                </p>
+                            </div>
 
-                                <p className="mt-1 text-[10px] text-slate-500">
-                                    AI collaboration workspace
+                            <div>
+                                <p className="text-2xl font-bold text-amber-300">
+                                    {review}
+                                </p>
+                                <p className="mt-1 text-xs text-slate-500">
+                                    In review
+                                </p>
+                            </div>
+
+                            <div>
+                                <p className="text-2xl font-bold text-emerald-300">
+                                    {completed}
+                                </p>
+                                <p className="mt-1 text-xs text-slate-500">
+                                    Completed
                                 </p>
                             </div>
                         </div>
-
-                        <nav aria-label="Collaboration page navigation" className="flex flex-wrap items-center justify-center gap-x-6 gap-y-3 text-xs font-medium text-slate-500">
-                            <a href="#ai-models" className="transition hover:text-purple-300">
-                                AI assistants
-                            </a>
-
-                            <a href="#ai-versions" className="transition hover:text-purple-300">
-                                Generations
-                            </a>
-
-                            <a href="#platform-features" className="transition hover:text-purple-300">
-                                Capabilities
-                            </a>
-                        </nav>
-
-                        <p className="text-[10px] text-slate-600">
-                            Brainwave · Collaboration
-                        </p>
                     </div>
-                </footer>
+                </div>
             </div>
+
+            {editingTask && (
+                <TaskModal key={editingTask.id || "new-task"} task={editingTask} onClose={() => setEditingTask(null)} onSave={saveTask} onDelete={deleteTask} />
+            )}
         </Section>
     );
 };
