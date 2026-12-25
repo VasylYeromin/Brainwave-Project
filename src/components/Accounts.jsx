@@ -1,73 +1,110 @@
-
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
-    FaUser,
-    FaEnvelope,
-    FaLock,
-    FaPhone,
-    FaGlobe,
-    FaImage,
-    FaShieldAlt,
-    FaEye,
-    FaEyeSlash,
-    FaTimes,
-    FaUserPlus,
-    FaInfoCircle,
-    FaArrowRight,
-    FaCamera,
-    FaCheckCircle,
-    FaExclamationCircle,
-    FaFingerprint,
-    FaBolt,
-    FaUsers,
-    FaCloud,
-    FaStar,
-    FaChevronDown,
-    FaCircle,
-} from "react-icons/fa";
-import Section from "./Section";
+    FiUser,
+    FiUsers,
+    FiMail,
+    FiPhone,
+    FiGlobe,
+    FiLock,
+    FiEye,
+    FiEyeOff,
+    FiCamera,
+    FiShield,
+    FiCheck,
+    FiCheckCircle,
+    FiAlertCircle,
+    FiArrowRight,
+    FiArrowLeft,
+    FiRefreshCw,
+    FiChevronDown,
+    FiActivity,
+    FiLayers,
+    FiCpu,
+    FiZap,
+    FiX,
+    FiBriefcase,
+    FiFileText,
+    FiKey,
+} from "react-icons/fi";
 
-const countries = [
-    "Australia",
-    "Canada",
-    "France",
-    "Germany",
-    "Italy",
-    "Japan",
-    "Netherlands",
-    "Norway",
-    "Poland",
-    "South Korea",
-    "Spain",
-    "Sweden",
+import Section from "./Section";
+import {FaPerson} from "react-icons/fa6";
+
+const COUNTRIES = [
     "Ukraine",
+    "Poland",
+    "Germany",
+    "France",
     "United Kingdom",
     "United States",
+    "Canada",
+    "Australia",
+    "Italy",
+    "Spain",
+    "Norway",
+    "Sweden",
+    "Netherlands",
+    "Japan",
+    "South Korea",
 ];
 
-const initialForm = {
+const PROFILE_ROLES = ["User", "Moderator", "Admin"];
+
+const MAX_AVATAR_SIZE = 5 * 1024 * 1024;
+
+const INITIAL_FORM = {
     firstName: "",
     lastName: "",
     email: "",
     phone: "",
+    country: "",
     password: "",
     confirmPassword: "",
-    country: "",
+    role: "User",
     bio: "",
 };
 
-const MAX_AVATAR_SIZE = 5 * 1024 * 1024;
+const STEPS = [
+    {
+        title: "Personal details",
+        description: "Identity information",
+        icon: FiUser,
+    },
+    {
+        title: "Account security",
+        description: "Credentials and password",
+        icon: FiShield,
+    },
+    {
+        title: "Profile settings",
+        description: "Avatar and preferences",
+        icon: FiLayers,
+    },
+];
 
-const Account = () => {
-    const fileInputRef = useRef(null);
+const STEP_FIELDS = [
+    ["firstName", "lastName", "email", "phone", "country"],
+    ["password", "confirmPassword"],
+    ["role", "bio"],
+];
 
-    const [form, setForm] = useState(initialForm);
-    const [avatar, setAvatar] = useState(null);
-    const [showPassword, setShowPassword] = useState(false);
-    const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+const FIELD_CLASS =
+    "w-full rounded-xl border bg-[#0b0d18] px-4 py-3.5 " +
+    "text-sm text-white outline-none transition-all duration-200 " +
+    "placeholder:text-slate-600 focus:border-violet-400 " +
+    "focus:ring-2 focus:ring-violet-500/15";
+
+const Accounts = () => {
+    const [form, setForm] = useState({ ...INITIAL_FORM });
+    const [step, setStep] = useState(0);
     const [errors, setErrors] = useState({});
-    const [submitted, setSubmitted] = useState(false);
-    const [attemptedSubmit, setAttemptedSubmit] = useState(false);
+    const [avatar, setAvatar] = useState("");
+    const [showPassword, setShowPassword] = useState(false);
+    const [showConfirm, setShowConfirm] = useState(false);
+    const [validated, setValidated] = useState(false);
+
+    const avatarInputRef = useRef(null);
+    const formRef = useRef(null);
 
     useEffect(() => {
         return () => {
@@ -77,113 +114,103 @@ const Account = () => {
         };
     }, [avatar]);
 
-    const requiredFields = [
-        form.firstName,
-        form.lastName,
-        form.email,
-        form.phone,
-        form.password,
-        form.confirmPassword,
-        form.country,
-    ];
-
-    const filledFields = requiredFields.filter(
-        (value) => String(value).trim() !== ""
-    ).length;
-
-    const completion = Math.round((filledFields / 7) * 100);
-
     const fullName =
-        `${form.firstName} ${form.lastName}`.trim() || "Your name";
+        `${form.firstName} ${form.lastName}`.trim() || "New Brainwave User";
 
     const initials =
-        `${form.firstName.charAt(0)}${form.lastName.charAt(0)}`.toUpperCase() ||
-        "BW";
+        `${form.firstName.trim().charAt(0)}${form.lastName.trim().charAt(0)}`.toUpperCase() || "BW";
 
-    const passwordStrength = useMemo(() => {
-        const password = form.password;
+    const passwordChecks = useMemo(
+        () => [
+            {
+                label: "At least 8 characters",
+                valid: form.password.length >= 8,
+            },
+            {
+                label: "Uppercase and lowercase letters",
+                valid:
+                    /[A-Z]/.test(form.password) &&
+                    /[a-z]/.test(form.password),
+            },
+            {
+                label: "At least one number",
+                valid: /\d/.test(form.password),
+            },
+            {
+                label: "At least one special character",
+                valid: /[^A-Za-z0-9\s]/.test(form.password),
+            },
+        ],
+        [form.password]
+    );
 
-        if (!password) {
-            return {
-                score: 0,
-                label: "Not entered",
-                color: "bg-white/10",
-                textColor: "text-neutral-500",
-            };
+    const passwordScore = passwordChecks.filter((item) => item.valid).length;
+
+    const strength = [
+        { label: "Not entered", color: "bg-slate-700", text: "text-slate-500" },
+        { label: "Weak", color: "bg-red-400", text: "text-red-400" },
+        { label: "Fair", color: "bg-orange-400", text: "text-orange-400" },
+        { label: "Good", color: "bg-cyan-400", text: "text-cyan-400" },
+        { label: "Strong", color: "bg-emerald-400", text: "text-emerald-400" },
+    ][passwordScore];
+
+    const validate = (currentForm) => {
+        const result = {};
+
+        if (currentForm.firstName.trim().length < 2) {
+            result.firstName = "Enter a first name with at least 2 characters.";
         }
 
-        let score = 0;
-
-        if (password.length >= 8) score++;
-        if (password.length >= 12) score++;
-        if (/[A-Z]/.test(password) && /[a-z]/.test(password)) score++;
-        if (/\d/.test(password)) score++;
-        if (/[^A-Za-z0-9]/.test(password)) score++;
-
-        if (score <= 1) {
-            return {
-                score,
-                label: "Weak",
-                color: "bg-red-400",
-                textColor: "text-red-400",
-            };
+        if (currentForm.lastName.trim().length < 2) {
+            result.lastName = "Enter a last name with at least 2 characters.";
         }
 
-        if (score === 2) {
-            return {
-                score,
-                label: "Fair",
-                color: "bg-orange-400",
-                textColor: "text-orange-400",
-            };
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(currentForm.email.trim())) {
+            result.email = "Enter a valid email address.";
         }
 
-        if (score === 3) {
-            return {
-                score,
-                label: "Good",
-                color: "bg-yellow-400",
-                textColor: "text-yellow-400",
-            };
+        const phoneDigits = currentForm.phone.replace(/\D/g, "");
+
+        if (!/^\+?[\d\s()-]+$/.test(currentForm.phone.trim()) || phoneDigits.length < 7 || phoneDigits.length > 15) {
+            result.phone = "Enter a valid phone number.";
         }
 
-        if (score === 4) {
-            return {
-                score,
-                label: "Strong",
-                color: "bg-cyan-400",
-                textColor: "text-cyan-400",
-            };
+        if (!COUNTRIES.includes(currentForm.country)) {
+            result.country = "Select your country.";
         }
 
-        return {
-            score,
-            label: "Very strong",
-            color: "bg-emerald-400",
-            textColor: "text-emerald-400",
-        };
-    }, [form.password]);
+        if (currentForm.password.length < 8 || !/[A-Z]/.test(currentForm.password) || !/[a-z]/.test(currentForm.password) || !/\d/.test(currentForm.password) || !/[^A-Za-z0-9\s]/.test(currentForm.password)) {
+            result.password = "Complete all password requirements.";
+        }
 
-    const passwordRequirements = [
-        {
-            label: "At least 8 characters",
-            valid: form.password.length >= 8,
-        },
-        {
-            label: "Uppercase and lowercase letters",
-            valid:
-                /[A-Z]/.test(form.password) &&
-                /[a-z]/.test(form.password),
-        },
-        {
-            label: "At least one number",
-            valid: /\d/.test(form.password),
-        },
-        {
-            label: "At least one special character",
-            valid: /[^A-Za-z0-9]/.test(form.password),
-        },
+        if (!currentForm.confirmPassword || currentForm.password !== currentForm.confirmPassword) {
+            result.confirmPassword = "Passwords must match.";
+        }
+
+        if (!PROFILE_ROLES.includes(currentForm.role)) {
+            result.role = "Select a profile role.";
+        }
+
+        return result;
+    };
+
+    const validation = validate(form);
+
+    const requiredFields = [
+        "firstName",
+        "lastName",
+        "email",
+        "phone",
+        "country",
+        "password",
+        "confirmPassword",
     ];
+
+    const completedFields = requiredFields.filter((name) => !validation[name]).length;
+
+    const progress = Math.round((completedFields / requiredFields.length) * 100);
+
+    const stepComplete = (index) => STEP_FIELDS[index].every((name) => !validation[name]);
 
     const handleChange = (event) => {
         const { name, value } = event.target;
@@ -193,33 +220,18 @@ const Account = () => {
             [name]: value,
         }));
 
-        setErrors((previous) => ({
-            ...previous,
-            [name]: "",
-        }));
+        setErrors((previous) => {
+            const next = { ...previous };
+            delete next[name];
 
-        setSubmitted(false);
+            if (name === "password" || name === "confirmPassword") {
+                delete next.confirmPassword;
+            }
 
-        if (name === "password") {
-            setErrors((previous) => ({
-                ...previous,
-                password: "",
-                confirmPassword:
-                    form.confirmPassword && value !== form.confirmPassword
-                        ? "Passwords do not match."
-                        : "",
-            }));
-        }
+            return next;
+        });
 
-        if (name === "confirmPassword") {
-            setErrors((previous) => ({
-                ...previous,
-                confirmPassword:
-                    value !== form.password
-                        ? "Passwords do not match."
-                        : "",
-            }));
-        }
+        setValidated(false);
     };
 
     const handleAvatar = (event) => {
@@ -227,23 +239,21 @@ const Account = () => {
 
         if (!file) return;
 
-        if (!file.type.startsWith("image/")) {
+        event.target.value = "";
+
+        if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
             setErrors((previous) => ({
                 ...previous,
-                avatar: "Please choose a valid image file.",
+                avatar: "Choose a PNG, JPEG or WebP image.",
             }));
-
-            event.target.value = "";
             return;
         }
 
         if (file.size > MAX_AVATAR_SIZE) {
             setErrors((previous) => ({
                 ...previous,
-                avatar: "The image must be smaller than 5 MB.",
+                avatar: "The image must not exceed 5 MB.",
             }));
-
-            event.target.value = "";
             return;
         }
 
@@ -254,1001 +264,814 @@ const Account = () => {
             avatar: "",
         }));
 
-        setSubmitted(false);
-        event.target.value = "";
+        setValidated(false);
     };
 
-    const validate = () => {
-        const newErrors = {};
+    const focusField = (name) => {
+        requestAnimationFrame(() => {
+            formRef.current?.querySelector(`[name="${name}"]`)?.focus();
+        });
+    };
 
-        if (!form.firstName.trim()) {
-            newErrors.firstName = "Enter your first name.";
-        } else if (form.firstName.trim().length < 2) {
-            newErrors.firstName = "Use at least 2 characters.";
+    const handleNext = () => {
+        const currentErrors = {};
+
+        STEP_FIELDS[step].forEach((name) => {
+            if (validation[name]) {
+                currentErrors[name] = validation[name];
+            }
+        });
+
+        if (Object.keys(currentErrors).length > 0) {
+            setErrors((previous) => ({
+                ...previous,
+                ...currentErrors,
+            }));
+
+            focusField(Object.keys(currentErrors)[0]);
+            return;
         }
 
-        if (!form.lastName.trim()) {
-            newErrors.lastName = "Enter your last name.";
-        } else if (form.lastName.trim().length < 2) {
-            newErrors.lastName = "Use at least 2 characters.";
-        }
+        setErrors((previous) => {
+            const next = { ...previous };
 
-        if (!form.email.trim()) {
-            newErrors.email = "Enter your email address.";
-        } else if (
-            !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())
-        ) {
-            newErrors.email = "Enter a valid email address.";
-        }
+            STEP_FIELDS[step].forEach((name) => {
+                delete next[name];
+            });
 
-        if (!form.phone.trim()) {
-            newErrors.phone = "Enter your phone number.";
-        } else if (
-            !/^[+()\d\s-]{7,25}$/.test(form.phone.trim()) ||
-            form.phone.replace(/\D/g, "").length < 7
-        ) {
-            newErrors.phone = "Enter a valid phone number.";
-        }
+            return next;
+        });
 
-        if (form.password.length < 8) {
-            newErrors.password = "Use at least 8 characters.";
-        } else if (
-            !/[A-Z]/.test(form.password) ||
-            !/[a-z]/.test(form.password) ||
-            !/\d/.test(form.password) ||
-            !/[^A-Za-z0-9]/.test(form.password)
-        ) {
-            newErrors.password =
-                "Include uppercase, lowercase, a number and a special character.";
-        }
-
-        if (!form.confirmPassword) {
-            newErrors.confirmPassword = "Confirm your password.";
-        } else if (form.password !== form.confirmPassword) {
-            newErrors.confirmPassword = "Passwords do not match.";
-        }
-
-        if (!form.country) {
-            newErrors.country = "Select your country.";
-        }
-
-        return newErrors;
+        setStep((previous) => Math.min(previous + 1, STEPS.length - 1));
     };
 
     const handleSubmit = (event) => {
         event.preventDefault();
-        setAttemptedSubmit(true);
 
-        const validationErrors = validate();
+        if (step < STEPS.length - 1) {
+            handleNext();
+            return;
+        }
 
-        if (Object.keys(validationErrors).length > 0) {
-            setErrors(validationErrors);
-            setSubmitted(false);
+        const allErrors = { ...validation };
 
-            const firstInvalidField = Object.keys(validationErrors)[0];
+        if (errors.avatar) {
+            allErrors.avatar = errors.avatar;
+        }
 
-            document.getElementById(firstInvalidField)?.focus();
+        if (Object.keys(allErrors).length > 0) {
+            setErrors(allErrors);
+            setValidated(false);
+
+            const firstInvalidStep = STEP_FIELDS.findIndex(
+                (fields) => fields.some((name) => allErrors[name])
+            );
+
+            if (firstInvalidStep >= 0) {
+                setStep(firstInvalidStep);
+                const firstField = STEP_FIELDS[firstInvalidStep].find(
+                    (name) => allErrors[name]
+                );
+                focusField(firstField);
+            }
+
             return;
         }
 
         setErrors({});
-        setSubmitted(true);
+        setValidated(true);
+        setShowPassword(false);
+        setShowConfirm(false);
+    };
 
-        console.log("Validated registration data:", {
-            firstName: form.firstName.trim(),
-            lastName: form.lastName.trim(),
-            email: form.email.trim(),
-            phone: form.phone.trim(),
-            country: form.country,
-            bio: form.bio.trim(),
-            hasAvatar: Boolean(avatar),
-        });
+    const goToStep = (index) => {
+        if (index <= step) {
+            setStep(index);
+            return;
+        }
+
+        const firstIncomplete = STEP_FIELDS.findIndex(
+            (fields, fieldIndex) => fieldIndex < index && fields.some((name) => validation[name])
+        );
+
+        if (firstIncomplete !== -1) {
+            setStep(firstIncomplete);
+
+            const currentErrors = {};
+
+            STEP_FIELDS[firstIncomplete].forEach((name) => {
+                if (validation[name]) {
+                    currentErrors[name] = validation[name];
+                }
+            });
+
+            setErrors((previous) => ({
+                ...previous,
+                ...currentErrors,
+            }));
+
+            focusField(Object.keys(currentErrors)[0]);
+            return;
+        }
+
+        setStep(index);
     };
 
     const resetForm = () => {
-        setForm(initialForm);
-        setAvatar(null);
+        setForm({ ...INITIAL_FORM });
+        setAvatar("");
+        setStep(0);
         setErrors({});
-        setSubmitted(false);
-        setAttemptedSubmit(false);
+        setValidated(false);
         setShowPassword(false);
-        setShowConfirmPassword(false);
+        setShowConfirm(false);
 
-        if (fileInputRef.current) {
-            fileInputRef.current.value = "";
+        if (avatarInputRef.current) {
+            avatarInputRef.current.value = "";
         }
     };
 
     return (
-        <Section id="account" className="relative min-h-screen overflow-hidden bg-[#080910] px-4 pb-20 pt-28 text-white sm:px-6 lg:px-10">
+        <Section id="account" className="relative isolate overflow-hidden bg-[#080910] px-4 pb-20 pt-28 text-white sm:px-6 lg:px-10">
 
-            <div className="pointer-events-none absolute -left-40 top-20 h-[500px] w-[500px] rounded-full bg-purple-600/[0.09] blur-[150px]" aria-hidden="true" />
-
-            <div  className="pointer-events-none absolute -right-40 top-[35%] h-[500px] w-[500px] rounded-full bg-cyan-500/[0.07] blur-[150px]"  aria-hidden="true" />
-
-            <div className="pointer-events-none absolute bottom-0 left-1/3 h-96 w-96 rounded-full bg-pink-500/[0.05] blur-[140px]" aria-hidden="true"/>
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
+                <div className="absolute -left-40 top-0 h-[520px] w-[520px] rounded-full bg-violet-600/10 blur-[140px]" />
+                <div className="absolute -right-40 top-48 h-[500px] w-[500px] rounded-full bg-cyan-500/[0.08] blur-[150px]" />
+                <div className="absolute bottom-0 left-1/3 h-80 w-80 rounded-full bg-pink-500/[0.06] blur-[120px]" />
+                <div className="absolute inset-0 opacity-[0.035] [background-image:linear-gradient(to_right,#ffffff_1px,transparent_1px),linear-gradient(to_bottom,#ffffff_1px,transparent_1px)] [background-size:40px_40px]" />
+            </div>
 
             <div className="relative mx-auto max-w-[1450px]">
 
-                <div className="mb-10 flex flex-col gap-5 border-b border-white/[0.07] pb-7 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="flex items-center gap-3">
-                        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-purple-500 to-cyan-400 text-lg shadow-lg shadow-purple-500/20">
-                            <FaBolt />
-                        </div>
+                <header className="mb-9">
+                    <div className="mb-5 flex flex-wrap items-center gap-3">
+                        <span className="inline-flex items-center gap-2 rounded-full border border-violet-400/20 bg-violet-500/10 px-4 py-2 text-[10px] font-bold uppercase tracking-[0.2em] text-violet-300">
+                            <FaPerson className="text-sm" />
+                            Identity management
+                        </span>
 
-                        <div>
-                            <h1 className="text-lg font-black tracking-tight">
-                                Brainwave
-                            </h1>
-                            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-neutral-500">
-                                Identity Center
-                            </p>
-                        </div>
+                        <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-3 py-2 text-[10px] font-semibold text-slate-400">
+                            <span className="h-2 w-2 rounded-full bg-cyan-400" />
+                            Profile setup
+                        </span>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-3">
-                        <div className="flex items-center gap-2 rounded-full border border-emerald-400/15 bg-emerald-400/[0.05] px-4 py-2">
-                            <FaCircle className="text-[7px] text-emerald-400" />
-                            <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-300">
-                                Registration portal
-                            </span>
-                        </div>
+                    <h2 className="text-4xl font-black tracking-tight sm:text-5xl lg:text-6xl">
+                        Account
+                        <span className="ml-3 bg-gradient-to-r from-violet-400 via-fuchsia-400 to-cyan-300 bg-clip-text text-transparent">
+                            Center
+                        </span>
+                    </h2>
 
-                        <div className="rounded-full border border-white/[0.08] bg-white/[0.025] px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-neutral-400">
-                            New account
-                        </div>
-                    </div>
-                </div>
+                    <p className="mt-4 max-w-3xl text-sm leading-7 text-slate-400 sm:text-base">
+                        Configure your Brainwave identity, personal information
+                        and account credentials through a unified profile
+                        management interface.
+                    </p>
+                </header>
 
-                <div className="mb-10 grid gap-8 lg:grid-cols-[1fr_320px] lg:items-end">
-                    <div>
-                        <div className="mb-5 flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.25em] text-purple-300">
-                            <FaFingerprint />
-                            Personal identity setup
-                        </div>
-
-                        <h2 className="max-w-3xl text-4xl font-black leading-[1.12] tracking-tight sm:text-5xl lg:text-6xl">
-                            Create your
-                            <span className="block bg-gradient-to-r from-purple-400 via-pink-400 to-cyan-300 bg-clip-text text-transparent">
-                                digital identity.
-                            </span>
-                        </h2>
-
-                        <p className="mt-5 max-w-2xl text-sm leading-7 text-neutral-400 sm:text-base">
-                            Set up your Brainwave profile, personalize your
-                            workspace and get ready to connect with your
-                            projects, tools and community.
-                        </p>
-                    </div>
-
-                    <div className="rounded-2xl border border-white/[0.08] bg-[#10121d]/80 p-5">
-                        <div className="mb-4 flex items-center justify-between">
-                            <div>
-                                <p className="text-xs font-bold text-neutral-200">
-                                    Setup progress
-                                </p>
-                                <p className="mt-1 text-[10px] text-neutral-500">
-                                    Complete your required fields
-                                </p>
+                <div className="mb-6 rounded-2xl border border-white/[0.08] bg-[#111320]/90 p-5 sm:p-6">
+                    <div className="mb-4 flex items-center justify-between gap-4">
+                        <div className="flex items-center gap-3">
+                            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-violet-500/10 text-xl text-violet-300">
+                                <FiActivity />
                             </div>
 
-                            <span className="text-2xl font-black tabular-nums text-cyan-300">
-                                {completion}%
-                            </span>
+                            <div>
+                                <h3 className="text-sm font-bold">
+                                    Identity setup progress
+                                </h3>
+                                <p className="mt-1 text-xs text-slate-500">
+                                    {completedFields} of 7 required fields valid
+                                </p>
+                            </div>
                         </div>
 
+                        <span className="text-3xl font-black tabular-nums text-cyan-300">
+                            {progress}%
+                        </span>
+                    </div>
+
+                    <div className="h-2 overflow-hidden rounded-full bg-white/[0.07]" role="progressbar" aria-label="Account setup progress" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}>
                         <div
-                            className="h-2 overflow-hidden rounded-full bg-white/[0.07]"
-                            role="progressbar"
-                            aria-label="Profile completion"
-                            aria-valuemin={0}
-                            aria-valuemax={100}
-                            aria-valuenow={completion}
-                        >
-                            <div
-                                className="h-full rounded-full bg-gradient-to-r from-purple-500 via-pink-400 to-cyan-300 transition-all duration-500"
-                                style={{ width: `${completion}%` }}
-                            />
-                        </div>
-
-                        <p className="mt-3 text-[10px] text-neutral-500">
-                            {filledFields} of 7 required fields completed
-                        </p>
+                            className="h-full rounded-full bg-gradient-to-r from-violet-600 via-fuchsia-400 to-cyan-400 transition-all duration-500"
+                            style={{ width: `${progress}%` }}
+                        />
                     </div>
                 </div>
+
+                <nav aria-label="Account setup steps" className="mb-6 grid gap-3 sm:grid-cols-3">
+                    {STEPS.map((item, index) => {
+                        const Icon = item.icon;
+                        const active = step === index;
+                        const complete = stepComplete(index);
+
+                        return (
+                            <button
+                                key={item.title}
+                                type="button"
+                                onClick={() => goToStep(index)}
+                                aria-current={active ? "step" : undefined}
+                                className={`flex items-center gap-3 rounded-2xl border p-4 text-left transition-all ${
+                                    active ? "border-violet-400/50 bg-violet-500/10" : "border-white/[0.08] bg-[#10121c] hover:border-violet-400/30"
+                                }`}
+                            >
+                                <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-lg ${
+                                        active ? "bg-violet-500 text-white" : complete ? "bg-emerald-400/10 text-emerald-300" : "bg-white/[0.04] text-slate-500"
+                                    }`}
+                                >
+                                    {complete && !active ? <FiCheck /> : <Icon />}
+                                </span>
+
+                                <span>
+                                    <span className="block text-[10px] font-bold uppercase tracking-widest text-slate-500">
+                                        Step 0{index + 1}
+                                    </span>
+                                    <span className="mt-1 block text-sm font-bold">
+                                        {item.title}
+                                    </span>
+                                    <span className="mt-1 hidden text-xs text-slate-500 xl:block">
+                                        {item.description}
+                                    </span>
+                                </span>
+                            </button>
+                        );
+                    })}
+                </nav>
 
                 <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_350px]">
 
-                    <main className="min-w-0 rounded-3xl border border-white/[0.08] bg-[#10121c]/90 p-5 shadow-2xl shadow-black/30 sm:p-8 lg:p-10">
-
-                        <div className="mb-9 flex flex-col justify-between gap-4 border-b border-white/[0.07] pb-7 sm:flex-row sm:items-center">
+                    <div className="min-w-0 rounded-3xl border border-white/[0.09] bg-[#10121e]/95 p-5 shadow-2xl shadow-black/20 sm:p-8">
+                        <div className="mb-8 flex items-start justify-between gap-4 border-b border-white/[0.08] pb-6">
                             <div>
-                                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-purple-300">
-                                    Account registration
+                                <p className="text-[10px] font-black uppercase tracking-[0.22em] text-violet-300">
+                                    Identity workspace / 0{step + 1}
                                 </p>
 
-                                <h3 className="mt-2 text-2xl font-black tracking-tight">
-                                    Let's get you started
+                                <h3 className="mt-3 text-2xl font-black tracking-tight sm:text-3xl">
+                                    {STEPS[step].title}
                                 </h3>
 
-                                <p className="mt-2 text-xs leading-6 text-neutral-500">
-                                    Fields marked with * are required.
+                                <p className="mt-2 text-sm leading-6 text-slate-400">
+                                    {step === 0 && "Enter your personal and contact information."}
+                                    {step === 1 && "Configure credentials for your account."}
+                                    {step === 2 && "Personalize your profile and review your identity."}
                                 </p>
                             </div>
 
-                            <div className="flex items-center gap-2 self-start rounded-xl border border-cyan-400/10 bg-cyan-400/[0.04] px-4 py-3">
-                                <FaShieldAlt className="text-cyan-300" />
-                                <span className="text-[10px] font-bold text-neutral-300">
-                                    Secure registration
-                                </span>
+                            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-violet-400/20 bg-violet-400/10 text-xl text-violet-300">
+                                {step === 0 && <FiUser />}
+                                {step === 1 && <FiShield />}
+                                {step === 2 && <FiLayers />}
                             </div>
                         </div>
 
-                        <form onSubmit={handleSubmit} noValidate>
+                        <form ref={formRef} onSubmit={handleSubmit} noValidate>
 
-                            <FormHeading
-                                number="01"
-                                title="Personal details"
-                                description="Tell us who you are."
-                            />
+                            {step === 0 && (
 
-                            <div className="grid gap-5 sm:grid-cols-2">
-                                <Input
-                                    icon={<FaUser />}
-                                    label="First name"
-                                    name="firstName"
-                                    placeholder="e.g. John"
-                                    value={form.firstName}
-                                    onChange={handleChange}
-                                    error={errors.firstName}
-                                    required
-                                />
+                                <div className="grid gap-5 sm:grid-cols-2">
+                                    <AccountInput
+                                        label="First name"
+                                        name="firstName"
+                                        icon={FiUser}
+                                        placeholder="Enter first name"
+                                        value={form.firstName}
+                                        onChange={handleChange}
+                                        error={errors.firstName}
+                                        autoComplete="given-name"
+                                    />
 
-                                <Input
-                                    icon={<FaUser />}
-                                    label="Last name"
-                                    name="lastName"
-                                    placeholder="e.g. Doe"
-                                    value={form.lastName}
-                                    onChange={handleChange}
-                                    error={errors.lastName}
-                                    required
-                                />
+                                    <AccountInput
+                                        label="Last name"
+                                        name="lastName"
+                                        icon={FiUser}
+                                        placeholder="Enter last name"
+                                        value={form.lastName}
+                                        onChange={handleChange}
+                                        error={errors.lastName}
+                                        autoComplete="family-name"
+                                    />
 
-                                <Input
-                                    icon={<FaEnvelope />}
-                                    label="Email address"
-                                    name="email"
-                                    type="email"
-                                    placeholder="you@example.com"
-                                    value={form.email}
-                                    onChange={handleChange}
-                                    error={errors.email}
-                                    required
-                                />
+                                    <AccountInput
+                                        label="Email address"
+                                        name="email"
+                                        icon={FiMail}
+                                        type="email"
+                                        placeholder="user@example.com"
+                                        value={form.email}
+                                        onChange={handleChange}
+                                        error={errors.email}
+                                        autoComplete="email"
+                                    />
 
-                                <Input
-                                    icon={<FaPhone />}
-                                    label="Phone number"
-                                    name="phone"
-                                    type="tel"
-                                    placeholder="+380 XX XXX XX XX"
-                                    value={form.phone}
-                                    onChange={handleChange}
-                                    error={errors.phone}
-                                    required
-                                />
+                                    <AccountInput
+                                        label="Phone number"
+                                        name="phone"
+                                        icon={FiPhone}
+                                        type="tel"
+                                        placeholder="+380 XX XXX XX XX"
+                                        value={form.phone}
+                                        onChange={handleChange}
+                                        error={errors.phone}
+                                        autoComplete="tel"
+                                    />
 
-                                <div className="sm:col-span-2">
-                                    <label
-                                        htmlFor="country"
-                                        className="mb-2 block text-xs font-bold text-neutral-300"
-                                    >
-                                        Country
-                                        <Required />
-                                    </label>
-
-                                    <div className="relative">
-                                        <FaGlobe className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-sm text-purple-300/70" />
-
-                                        <select
-                                            id="country"
-                                            name="country"
-                                            value={form.country}
-                                            onChange={handleChange}
-                                            aria-invalid={Boolean(errors.country)}
-                                            className={`w-full appearance-none rounded-xl border bg-[#090b14] py-3.5 pl-11 pr-11 text-sm text-white outline-none transition focus:ring-2 focus:ring-purple-500/20 ${
-                                                errors.country
-                                                    ? "border-red-400/70"
-                                                    : "border-white/10 focus:border-purple-400/70"
-                                            }`}
+                                    <div className="sm:col-span-2">
+                                        <label
+                                            htmlFor="country"
+                                            className="mb-2 block text-xs font-bold text-slate-300"
                                         >
-                                            <option value="">
-                                                Select your country
-                                            </option>
+                                            Country <span className="text-violet-400">*</span>
+                                        </label>
 
-                                            {countries.map((country) => (
-                                                <option
-                                                    key={country}
-                                                    value={country}
-                                                >
-                                                    {country}
-                                                </option>
-                                            ))}
-                                        </select>
+                                        <div className="relative">
+                                            <FiGlobe className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-violet-300" />
 
-                                        <FaChevronDown className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-xs text-neutral-500" />
+                                            <select
+                                                id="country"
+                                                name="country"
+                                                value={form.country}
+                                                onChange={handleChange}
+                                                autoComplete="country-name"
+                                                aria-invalid={Boolean(errors.country)}
+                                                className={`${FIELD_CLASS} appearance-none pl-11 pr-10 ${
+                                                    errors.country ? "border-red-400/60" : "border-white/10"
+                                                }`}
+                                            >
+                                                <option value="">Select country</option>
+
+                                                {COUNTRIES.map((country) => (
+                                                    <option key={country} value={country}>
+                                                        {country}
+                                                    </option>
+                                                ))}
+                                            </select>
+
+                                            <FiChevronDown className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-slate-500" />
+                                        </div>
+
+                                        <FieldError message={errors.country} />
                                     </div>
-
-                                    {errors.country && (
-                                        <ErrorMessage
-                                            message={errors.country}
-                                        />
-                                    )}
                                 </div>
-                            </div>
+                            )}
 
-                            <div className="my-10 border-t border-white/[0.07] pt-9">
-                                <FormHeading
-                                    number="02"
-                                    title="Account security"
-                                    description="Create a password to protect your account."
-                                />
-                            </div>
+                            {step === 1 && (
+                                <div className="space-y-6">
+                                    <AccountInput
+                                        label="Password"
+                                        name="password"
+                                        icon={FiLock}
+                                        type={showPassword ? "text" : "password"}
+                                        placeholder="Create a strong password"
+                                        value={form.password}
+                                        onChange={handleChange}
+                                        error={errors.password}
+                                        autoComplete="new-password"
+                                        toggle={() => setShowPassword(!showPassword)}
+                                        visible={showPassword}
+                                    />
 
-                            <div className="grid gap-7 sm:grid-cols-2">
-
-                                <div>
-                                    <label htmlFor="password" className="mb-2 block text-xs font-bold text-neutral-300">
-                                        Password
-                                        <Required />
-                                    </label>
-
-                                    <div className="relative">
-                                        <FaLock className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-sm text-purple-300/70" />
-
-                                        <input
-                                            id="password"
-                                            name="password"
-                                            type={showPassword ? "text" : "password"}
-                                            value={form.password}
-                                            onChange={handleChange}
-                                            placeholder="Create a password"
-                                            autoComplete="new-password"
-                                            aria-invalid={Boolean(errors.password)}
-                                            className={`w-full rounded-xl border bg-[#090b14] py-3.5 pl-11 pr-12 text-sm text-white outline-none transition placeholder:text-neutral-600 focus:ring-2 focus:ring-purple-500/20 ${
-                                                errors.password
-                                                    ? "border-red-400/70"
-                                                    : "border-white/10 focus:border-purple-400/70"
-                                            }`}
-                                        />
-
-                                        <button
-                                            type="button"
-                                            onClick={() =>
-                                                setShowPassword((value) => !value)
-                                            }
-                                            aria-label={
-                                                showPassword
-                                                    ? "Hide password"
-                                                    : "Show password"
-                                            }
-                                            className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-2 text-neutral-500 transition hover:text-cyan-300"
-                                        >
-                                            {showPassword ? <FaEyeSlash /> : <FaEye />}
-                                        </button>
-                                    </div>
-
-                                    <div className="mt-4">
-                                        <div className="mb-2 flex items-center justify-between">
-                                            <span className="text-[10px] font-semibold text-neutral-500">
+                                    <div className="rounded-2xl border border-white/[0.08] bg-[#0b0d17] p-5">
+                                        <div className="mb-3 flex items-center justify-between">
+                                            <span className="text-xs font-bold text-slate-300">
                                                 Password strength
                                             </span>
 
-                                            <span
-                                                className={`text-[10px] font-black ${passwordStrength.textColor}`}
-                                            >
-                                                {passwordStrength.label}
+                                            <span className={`text-xs font-bold ${strength.text}`}>
+                                                {strength.label}
                                             </span>
                                         </div>
 
-                                        <div className="flex gap-1.5">
-                                            {[1, 2, 3, 4, 5].map((item) => (
+                                        <div className="mb-5 flex gap-2">
+                                            {[1, 2, 3, 4].map((index) => (
                                                 <div
-                                                    key={item}
-                                                    className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/[0.07]"
+                                                    key={index}
+                                                    className={`h-2 flex-1 rounded-full transition-colors ${
+                                                        passwordScore >= index
+                                                            ? strength.color
+                                                            : "bg-white/[0.07]"
+                                                    }`}
+                                                />
+                                            ))}
+                                        </div>
+
+                                        <div className="grid gap-3 sm:grid-cols-2">
+                                            {passwordChecks.map((item) => (
+                                                <div key={item.label} className={`flex items-center gap-2 text-xs ${
+                                                        item.valid ? "text-emerald-300" : "text-slate-500"
+                                                    }`}
                                                 >
-                                                    <div
-                                                        className={`h-full rounded-full transition-all ${passwordStrength.color}`}
-                                                        style={{
-                                                            width:
-                                                                passwordStrength.score >= item
-                                                                    ? "100%"
-                                                                    : "0%",
-                                                        }}
-                                                    />
+                                                    {item.valid ? (
+                                                        <FiCheckCircle className="shrink-0" />
+                                                    ) : (
+                                                        <span className="h-3 w-3 shrink-0 rounded-full border border-slate-600" />
+                                                    )}
+                                                    {item.label}
                                                 </div>
                                             ))}
                                         </div>
                                     </div>
 
-                                    <div className="mt-4 space-y-2">
-                                        {passwordRequirements.map((item) => (
-                                            <div
-                                                key={item.label}
-                                                className={`flex items-center gap-2 text-[10px] ${
-                                                    item.valid
-                                                        ? "text-emerald-400"
-                                                        : "text-neutral-500"
-                                                }`}
-                                            >
-                                                {item.valid ? (
-                                                    <FaCheckCircle />
-                                                ) : (
-                                                    <span className="h-2 w-2 rounded-full border border-neutral-600" />
-                                                )}
-                                                {item.label}
-                                            </div>
-                                        ))}
-                                    </div>
+                                    <AccountInput
+                                        label="Confirm password"
+                                        name="confirmPassword"
+                                        icon={FiKey}
+                                        type={showConfirm ? "text" : "password"}
+                                        placeholder="Repeat your password"
+                                        value={form.confirmPassword}
+                                        onChange={handleChange}
+                                        error={errors.confirmPassword}
+                                        autoComplete="new-password"
+                                        toggle={() => setShowConfirm(!showConfirm)}
+                                        visible={showConfirm}
+                                    />
 
-                                    {errors.password && (
-                                        <ErrorMessage message={errors.password} />
-                                    )}
-                                </div>
-
-                                <div>
-                                    <label
-                                        htmlFor="confirmPassword"
-                                        className="mb-2 block text-xs font-bold text-neutral-300"
-                                    >
-                                        Confirm password
-                                        <Required />
-                                    </label>
-
-                                    <div className="relative">
-                                        <FaLock className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-sm text-purple-300/70" />
-
-                                        <input
-                                            id="confirmPassword"
-                                            name="confirmPassword"
-                                            type={
-                                                showConfirmPassword
-                                                    ? "text"
-                                                    : "password"
-                                            }
-                                            value={form.confirmPassword}
-                                            onChange={handleChange}
-                                            placeholder="Repeat your password"
-                                            autoComplete="new-password"
-                                            aria-invalid={Boolean(
-                                                errors.confirmPassword
-                                            )}
-                                            className={`w-full rounded-xl border bg-[#090b14] py-3.5 pl-11 pr-12 text-sm text-white outline-none transition placeholder:text-neutral-600 focus:ring-2 focus:ring-purple-500/20 ${
-                                                errors.confirmPassword
-                                                    ? "border-red-400/70"
-                                                    : "border-white/10 focus:border-purple-400/70"
-                                            }`}
-                                        />
-
-                                        <button
-                                            type="button"
-                                            onClick={() =>
-                                                setShowConfirmPassword(
-                                                    (value) => !value
-                                                )
-                                            }
-                                            aria-label={
-                                                showConfirmPassword
-                                                    ? "Hide password"
-                                                    : "Show password"
-                                            }
-                                            className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-2 text-neutral-500 transition hover:text-cyan-300"
-                                        >
-                                            {showConfirmPassword ? (
-                                                <FaEyeSlash />
-                                            ) : (
-                                                <FaEye />
-                                            )}
-                                        </button>
-                                    </div>
-
-                                    {errors.confirmPassword && (
-                                        <ErrorMessage
-                                            message={errors.confirmPassword}
-                                        />
-                                    )}
-
-                                    {!errors.confirmPassword &&
-                                        form.confirmPassword &&
+                                    {form.confirmPassword &&
                                         form.password === form.confirmPassword && (
-                                            <p className="mt-3 flex items-center gap-2 text-[11px] text-emerald-400">
-                                                <FaCheckCircle />
+                                            <p className="flex items-center gap-2 text-xs text-emerald-300">
+                                                <FiCheckCircle />
                                                 Passwords match
                                             </p>
                                         )}
 
-                                    <div className="mt-5 rounded-xl border border-purple-400/10 bg-purple-400/[0.04] p-4">
-                                        <div className="flex items-start gap-3">
-                                            <FaInfoCircle className="mt-0.5 shrink-0 text-purple-300" />
-                                            <p className="text-[10px] leading-5 text-neutral-500">
-                                                Use a unique password that you
-                                                do not use on other websites.
-                                            </p>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div className="my-10 border-t border-white/[0.07] pt-9">
-                                <FormHeading
-                                    number="03"
-                                    title="Profile customization"
-                                    description="Give your Brainwave identity a personal touch."
-                                />
-                            </div>
-
-                            <div className="rounded-2xl border border-white/[0.07] bg-[#0b0d17] p-5">
-                                <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
-                                    <div className="relative mx-auto h-20 w-20 shrink-0 sm:mx-0">
-                                        <div className="h-full w-full rounded-full bg-gradient-to-br from-purple-500 via-pink-400 to-cyan-400 p-[2px]">
-                                            <div className="flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-[#111321]">
-                                                {avatar ? (
-                                                    <img
-                                                        src={avatar}
-                                                        alt="Profile preview"
-                                                        className="h-full w-full object-cover"
-                                                    />
-                                                ) : (
-                                                    <span className="text-xl font-black text-purple-300">
-                                                        {initials}
-                                                    </span>
-                                                )}
-                                            </div>
-                                        </div>
-
-                                        <button
-                                            type="button"
-                                            onClick={() =>
-                                                fileInputRef.current?.click()
-                                            }
-                                            aria-label="Upload profile image"
-                                            className="absolute bottom-0 right-0 flex h-7 w-7 items-center justify-center rounded-full border-2 border-[#0b0d17] bg-cyan-400 text-[#080910] transition hover:bg-cyan-300"
-                                        >
-                                            <FaCamera className="text-[10px]" />
-                                        </button>
-
-                                        {avatar && (
-                                            <button
-                                                type="button"
-                                                onClick={() => {
-                                                    setAvatar(null);
-                                                    setErrors((previous) => ({
-                                                        ...previous,
-                                                        avatar: "",
-                                                    }));
-                                                }}
-                                                aria-label="Remove profile image"
-                                                className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full bg-red-500 text-white transition hover:bg-red-400"
-                                            >
-                                                <FaTimes className="text-[10px]" />
-                                            </button>
-                                        )}
-                                    </div>
-
-                                    <div className="min-w-0 flex-1 text-center sm:text-left">
-                                        <h4 className="text-sm font-bold text-white">
-                                            Profile picture
-                                            <span className="ml-2 text-[9px] font-bold uppercase tracking-wider text-neutral-600">
-                                                Optional
-                                            </span>
-                                        </h4>
-
-                                        <p className="mt-2 text-[11px] leading-5 text-neutral-500">
-                                            Upload an image to personalize
-                                            your account. Maximum file size: 5 MB.
-                                        </p>
-
-                                        <input
-                                            ref={fileInputRef}
-                                            id="avatar"
-                                            type="file"
-                                            accept="image/*"
-                                            onChange={handleAvatar}
-                                            className="sr-only"
-                                        />
-
-                                        <button
-                                            type="button"
-                                            onClick={() =>
-                                                fileInputRef.current?.click()
-                                            }
-                                            className="mt-3 inline-flex items-center gap-2 rounded-lg border border-purple-400/20 bg-purple-400/[0.07] px-4 py-2 text-[10px] font-bold text-purple-200 transition hover:bg-purple-400/[0.14]"
-                                        >
-                                            <FaImage />
-                                            {avatar ? "Change image" : "Upload image"}
-                                        </button>
-
-                                        {errors.avatar && (
-                                            <p className="mt-2 text-xs text-red-400">
-                                                {errors.avatar}
-                                            </p>
-                                        )}
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div className="mt-6">
-                                <div className="mb-2 flex items-center justify-between">
-                                    <label
-                                        htmlFor="bio"
-                                        className="text-xs font-bold text-neutral-300"
-                                    >
-                                        About you
-                                        <span className="ml-2 text-[9px] font-semibold uppercase tracking-wider text-neutral-600">
-                                            Optional
-                                        </span>
-                                    </label>
-
-                                    <span className="text-[10px] tabular-nums text-neutral-500">
-                                        {form.bio.length}/500
-                                    </span>
-                                </div>
-
-                                <textarea
-                                    id="bio"
-                                    name="bio"
-                                    value={form.bio}
-                                    onChange={handleChange}
-                                    maxLength={500}
-                                    rows={4}
-                                    placeholder="Write a short description about yourself, your interests or your projects..."
-                                    className="w-full resize-y rounded-xl border border-white/10 bg-[#090b14] p-4 text-sm leading-6 text-white outline-none transition placeholder:text-neutral-600 focus:border-purple-400/70 focus:ring-2 focus:ring-purple-500/20"
-                                />
-                            </div>
-
-                            <div className="mt-7 flex gap-3 rounded-xl border border-cyan-400/10 bg-cyan-400/[0.035] p-4">
-                                <FaShieldAlt className="mt-0.5 shrink-0 text-cyan-300" />
-
-                                <p className="text-[10px] leading-5 text-neutral-400">
-                                    Avoid adding passwords, financial details
-                                    or other sensitive information to your
-                                    public profile description.
-                                </p>
-                            </div>
-
-                            {attemptedSubmit &&
-                                Object.keys(errors).length > 0 && (
-                                    <div
-                                        role="alert"
-                                        className="mt-6 flex gap-3 rounded-xl border border-red-400/20 bg-red-400/[0.06] p-4"
-                                    >
-                                        <FaExclamationCircle className="mt-0.5 shrink-0 text-red-400" />
-
-                                        <div>
-                                            <p className="text-xs font-bold text-red-300">
-                                                Some information needs attention
-                                            </p>
-
-                                            <p className="mt-1 text-[10px] text-neutral-400">
-                                                Please review the highlighted
-                                                fields before continuing.
-                                            </p>
-                                        </div>
-                                    </div>
-                                )}
-
-                            {submitted && (
-                                <div
-                                    role="status"
-                                    className="mt-6 flex gap-3 rounded-xl border border-emerald-400/20 bg-emerald-400/[0.06] p-5"
-                                >
-                                    <FaCheckCircle className="mt-0.5 shrink-0 text-emerald-400" />
-
-                                    <div>
-                                        <p className="text-sm font-bold text-emerald-300">
-                                            Validation completed
-                                        </p>
-
-                                        <p className="mt-1 text-xs leading-5 text-neutral-400">
-                                            Your information passed the
-                                            client-side checks. No account
-                                            has been created yet because a
-                                            registration API is not connected.
+                                    <div className="flex items-start gap-3 rounded-xl border border-cyan-400/15 bg-cyan-400/[0.04] p-4">
+                                        <FiShield className="mt-0.5 shrink-0 text-cyan-300" />
+                                        <p className="text-xs leading-6 text-slate-400">
+                                            Use a unique password. Passwords must
+                                            be validated and securely hashed on
+                                            the server before storage.
                                         </p>
                                     </div>
                                 </div>
                             )}
 
-                            <div className="mt-9 flex flex-col-reverse gap-3 sm:flex-row sm:justify-between">
-                                <button
-                                    type="button"
-                                    onClick={resetForm}
-                                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.025] px-6 py-4 text-xs font-bold text-neutral-400 transition hover:border-white/20 hover:bg-white/[0.06] hover:text-white"
-                                >
-                                    <FaTimes />
-                                    Reset form
+                            {step === 2 && (
+                                <div className="space-y-6">
+                                    <div className="rounded-2xl border border-white/[0.08] bg-[#0b0d17] p-5">
+                                        <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center">
+                                            <Avatar
+                                                avatar={avatar}
+                                                initials={initials}
+                                                size="h-20 w-20"
+                                            />
+
+                                            <div className="flex-1">
+                                                <h4 className="text-sm font-bold">
+                                                    Profile image
+                                                </h4>
+
+                                                <p className="mt-1 text-xs leading-5 text-slate-500">
+                                                    PNG, JPEG or WebP. Maximum 5 MB.
+                                                </p>
+
+                                                <div className="mt-3 flex flex-wrap gap-2">
+                                                    <button type="button" onClick={() => avatarInputRef.current?.click()} className="inline-flex items-center gap-2 rounded-lg border border-violet-400/20 bg-violet-500/10 px-4 py-2 text-xs font-bold text-violet-300 hover:bg-violet-500/20">
+                                                        <FiCamera />
+                                                        {avatar ? "Change image" : "Upload image"}
+                                                    </button>
+
+                                                    {avatar && (
+                                                        <button type="button" onClick={() => {
+                                                                setAvatar("");
+                                                                setErrors((previous) => ({
+                                                                    ...previous,
+                                                                    avatar: "",
+                                                                }));
+                                                                setValidated(false);
+                                                            }}
+                                                            className="inline-flex items-center gap-2 rounded-lg border border-red-400/20 px-3 py-2 text-xs text-red-300">
+                                                            <FiX />
+                                                            Remove
+                                                        </button>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <input ref={avatarInputRef} type="file" accept="image/png,image/jpeg,image/webp" onChange={handleAvatar} className="sr-only" aria-label="Upload profile image" />
+
+                                        <FieldError message={errors.avatar} />
+                                    </div>
+
+                                    <div>
+                                        <label htmlFor="role" className="mb-2 block text-xs font-bold text-slate-300">
+                                            Profile role preview
+                                        </label>
+
+                                        <div className="relative">
+                                            <FiBriefcase className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-violet-300" />
+
+                                            <select id="role" name="role" value={form.role} onChange={handleChange} className={`${FIELD_CLASS} appearance-none border-white/10 pl-11 pr-10`}>
+                                                {PROFILE_ROLES.map((role) => (
+                                                    <option key={role} value={role}>
+                                                        {role}
+                                                    </option>
+                                                ))}
+                                            </select>
+
+                                            <FiChevronDown className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-slate-500" />
+                                        </div>
+
+                                        <p className="mt-2 text-xs leading-5 text-slate-500">
+                                            Demonstration only. Actual permissions
+                                            must be assigned by the server.
+                                        </p>
+                                    </div>
+
+                                    <div>
+                                        <div className="mb-2 flex items-center justify-between">
+                                            <label htmlFor="bio" className="text-xs font-bold text-slate-300">
+                                                Profile description
+                                            </label>
+
+                                            <span className="text-xs tabular-nums text-slate-500">
+                                                {form.bio.length}/500
+                                            </span>
+                                        </div>
+
+                                        <textarea
+                                            id="bio"
+                                            name="bio"
+                                            value={form.bio}
+                                            onChange={handleChange}
+                                            maxLength={500}
+                                            rows={5}
+                                            placeholder="Describe your interests, projects or professional activities..."
+                                            className={`${FIELD_CLASS} resize-y border-white/10 leading-6`}
+                                        />
+                                    </div>
+                                </div>
+                            )}
+
+                            {validated && (
+                                <div role="status" className="mt-6 flex items-start gap-3 rounded-2xl border border-emerald-400/20 bg-emerald-400/[0.06] p-5">
+                                    <FiCheckCircle className="mt-0.5 shrink-0 text-xl text-emerald-300" />
+
+                                    <div>
+                                        <h4 className="text-sm font-bold text-emerald-300">
+                                            Profile validation completed
+                                        </h4>
+                                        <p className="mt-1 text-xs leading-6 text-slate-400">
+                                            All required fields passed
+                                            client-side validation. The
+                                            profile is ready for submission
+                                            once the registration API is connected.
+                                        </p>
+                                    </div>
+                                </div>
+                            )}
+
+                            <div className="mt-9 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] pt-6">
+                                <button type="button" onClick={resetForm} className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-xs font-bold text-slate-400 transition hover:border-white/20 hover:text-white">
+                                    <FiRefreshCw />
+                                    Reset
                                 </button>
 
-                                <button
-                                    type="submit"
-                                    className="group inline-flex items-center justify-center gap-3 rounded-xl bg-gradient-to-r from-purple-600 via-purple-500 to-cyan-500 px-7 py-4 text-xs font-black text-white shadow-lg shadow-purple-500/20 transition duration-300 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-purple-500/30"
-                                >
-                                    <FaUserPlus />
-                                    Validate and continue
-                                    <FaArrowRight className="transition-transform group-hover:translate-x-1" />
-                                </button>
+                                <div className="flex flex-wrap gap-3">
+                                    {step > 0 && (
+                                        <button type="button" onClick={() => setStep(step - 1)} className="inline-flex items-center gap-2 rounded-xl border border-white/10 px-5 py-3 text-xs font-bold text-slate-300 hover:bg-white/[0.05]">
+                                            <FiArrowLeft />
+                                            Back
+                                        </button>
+                                    )}
+
+                                    <button type="submit" className="group inline-flex items-center gap-3 rounded-xl bg-gradient-to-r from-violet-600 via-violet-500 to-cyan-500 px-6 py-3.5 text-sm font-bold text-white shadow-lg shadow-violet-500/15 transition hover:brightness-110">
+                                        {step === 2 ? "Validate profile" : "Continue"}
+
+                                        {step === 2 ? (
+                                            <FiCheckCircle />
+                                        ) : (
+                                            <FiArrowRight className="transition-transform group-hover:translate-x-1" />
+                                        )}
+                                    </button>
+                                </div>
                             </div>
-
-                            <p className="mt-5 text-center text-[10px] leading-5 text-neutral-600">
-                                By continuing, you acknowledge that your
-                                information will be processed according to
-                                the platform's privacy policy.
-                            </p>
                         </form>
-                    </main>
+                    </div>
 
                     <aside className="space-y-5 lg:sticky lg:top-28">
-
-                        <div className="overflow-hidden rounded-3xl border border-white/[0.08] bg-[#10121c]/90">
-                            <div className="relative overflow-hidden bg-gradient-to-br from-[#21143b] via-[#17172d] to-[#10252c] p-6">
-                                <div className="absolute -right-12 -top-12 h-40 w-40 rounded-full border border-white/[0.08]" />
-                                <div className="absolute -right-5 -top-5 h-28 w-28 rounded-full border border-white/[0.08]" />
+                        <div className="overflow-hidden rounded-3xl border border-violet-400/20 bg-[#10121e]">
+                            <div className="relative overflow-hidden bg-gradient-to-br from-[#32204f] via-[#1b1b35] to-[#12343d] px-6 pb-7 pt-5">
+                                <div className="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full border border-white/10" />
+                                <div className="pointer-events-none absolute -right-6 -top-6 h-32 w-32 rounded-full border border-white/10" />
+                                <div className="pointer-events-none absolute -bottom-16 -left-12 h-40 w-40 rounded-full bg-violet-500/20 blur-3xl" />
 
                                 <div className="relative flex items-center justify-between">
-                                    <span className="text-[9px] font-black uppercase tracking-[0.2em] text-cyan-300">
-                                        Live preview
+                                    <span className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.18em] text-cyan-200">
+                                        <FaPerson />
+                                        Identity card
                                     </span>
 
-                                    <span className="rounded-full border border-emerald-300/20 bg-emerald-300/10 px-2.5 py-1 text-[8px] font-bold uppercase tracking-wider text-emerald-300">
+                                    <span className="rounded-full border border-white/10 bg-black/15 px-3 py-1 text-[9px] font-bold uppercase tracking-wider text-slate-300">
                                         Preview
                                     </span>
                                 </div>
 
                                 <div className="relative mt-8 flex flex-col items-center text-center">
-                                    <div className="h-24 w-24 rounded-full bg-gradient-to-br from-purple-400 via-pink-400 to-cyan-300 p-[2px] shadow-xl shadow-purple-500/20">
-                                        <div className="flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-[#10121c]">
-                                            {avatar ? (
-                                                <img
-                                                    src={avatar}
-                                                    alt="Profile avatar preview"
-                                                    className="h-full w-full object-cover"
-                                                />
-                                            ) : (
-                                                <span className="text-2xl font-black text-purple-300">
-                                                    {initials}
-                                                </span>
-                                            )}
-                                        </div>
-                                    </div>
+                                    <Avatar
+                                        avatar={avatar}
+                                        initials={initials}
+                                        size="h-24 w-24"
+                                    />
 
-                                    <h3 className="mt-5 text-lg font-black text-white">
+                                    <h4 className="mt-4 break-words text-xl font-black">
                                         {fullName}
-                                    </h3>
+                                    </h4>
 
-                                    <p className="mt-1 text-[11px] text-neutral-400">
-                                        {form.email || "Your email address"}
+                                    <p className="mt-1 max-w-full break-all text-xs text-slate-300">
+                                        {form.email || "Email not specified"}
                                     </p>
 
-                                    <div className="mt-4 flex items-center gap-2 rounded-full border border-purple-300/15 bg-purple-300/[0.07] px-3 py-1.5">
-                                        <FaStar className="text-[9px] text-purple-300" />
-                                        <span className="text-[9px] font-bold text-purple-200">
-                                            Brainwave Member
-                                        </span>
-                                    </div>
+                                    <span className="mt-4 inline-flex items-center gap-2 rounded-full border border-violet-300/20 bg-violet-400/10 px-3 py-1.5 text-xs font-bold text-violet-200">
+                                        <FiUser />
+                                        {form.role}
+                                    </span>
                                 </div>
                             </div>
 
                             <div className="space-y-4 p-5">
-                                <PreviewItem
-                                    icon={<FaGlobe />}
-                                    label="Location"
+                                <PreviewRow
+                                    icon={FiGlobe}
+                                    label="Country"
                                     value={form.country || "Not specified"}
                                 />
 
-                                <PreviewItem
-                                    icon={<FaPhone />}
-                                    label="Phone"
+                                <PreviewRow
+                                    icon={FiPhone}
+                                    label="Contact number"
                                     value={form.phone || "Not specified"}
                                 />
 
-                                <PreviewItem
-                                    icon={<FaInfoCircle />}
+                                <PreviewRow
+                                    icon={FiFileText}
                                     label="About"
-                                    value={form.bio || "Your profile description will appear here."}
+                                    value={form.bio || "No description added"}
                                 />
                             </div>
                         </div>
 
-                        <div className="rounded-3xl border border-white/[0.08] bg-[#10121c]/90 p-6">
-                            <div className="mb-6">
-                                <p className="text-[9px] font-black uppercase tracking-[0.2em] text-purple-300">
-                                    The ecosystem
-                                </p>
-
-                                <h3 className="mt-2 text-lg font-black">
-                                    One identity.
-                                    <span className="block text-neutral-500">
-                                        More possibilities.
-                                    </span>
-                                </h3>
-                            </div>
-
-                            <div className="space-y-5">
-                                <SideFeature
-                                    icon={<FaFingerprint />}
-                                    title="Personal identity"
-                                    description="Your profile and account information."
-                                    color="text-pink-300"
-                                    bg="bg-pink-400/10"
-                                />
-
-                                <SideFeature
-                                    icon={<FaUsers />}
-                                    title="Collaboration"
-                                    description="Connect with people and projects."
-                                    color="text-cyan-300"
-                                    bg="bg-cyan-400/10"
-                                />
-
-                                <SideFeature
-                                    icon={<FaCloud />}
-                                    title="Connected workspace"
-                                    description="A starting point for your Brainwave tools."
-                                    color="text-purple-300"
-                                    bg="bg-purple-400/10"
-                                />
-                            </div>
-                        </div>
-
-                        <div className="rounded-2xl border border-emerald-400/15 bg-emerald-400/[0.035] p-5">
-                            <div className="flex items-start gap-3">
-                                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-400/10 text-emerald-400">
-                                    <FaShieldAlt />
+                        <div className="rounded-3xl border border-white/[0.08] bg-[#10121e] p-5">
+                            <div className="mb-5 flex items-center gap-3">
+                                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-cyan-400/10 text-lg text-cyan-300">
+                                    <FiActivity />
                                 </div>
 
                                 <div>
-                                    <h4 className="text-xs font-bold text-emerald-300">
-                                        Account security
+                                    <h4 className="text-sm font-bold">
+                                        Identity status
                                     </h4>
-
-                                    <p className="mt-2 text-[10px] leading-5 text-neutral-500">
-                                        Create a unique password and keep
-                                        your account credentials private.
+                                    <p className="mt-1 text-xs text-slate-500">
+                                        Setup diagnostics
                                     </p>
                                 </div>
+                            </div>
+
+                            <div className="space-y-3">
+                                {STEPS.map((item, index) => {
+                                    const complete = stepComplete(index);
+
+                                    return (
+                                        <div key={item.title} className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.06] bg-[#0b0d17] px-3 py-3">
+                                            <span className="text-xs text-slate-300">
+                                                {item.title}
+                                            </span>
+
+                                            <span
+                                                className={`flex items-center gap-1.5 text-[10px] font-bold ${
+                                                    complete ? "text-emerald-300" : "text-slate-500"
+                                                }`}>
+                                                {complete ? (
+                                                    <FiCheckCircle />
+                                                ) : (
+                                                    <span className="h-2 w-2 rounded-full bg-slate-600" />
+                                                )}
+                                                {complete ? "Complete" : "Pending"}
+                                            </span>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        </div>
+
+                        <div className="rounded-3xl border border-white/[0.08] bg-[#10121e] p-5">
+                            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-violet-300">
+                                Brainwave ecosystem
+                            </p>
+
+                            <h4 className="mt-2 text-lg font-black">
+                                Connected workspace
+                            </h4>
+
+                            <div className="mt-5 space-y-4">
+                                <FeatureItem
+                                    icon={FiUsers}
+                                    title="Collaboration"
+                                    description="Team and project workspace."
+                                    color="text-cyan-300"
+                                />
+
+                                <FeatureItem
+                                    icon={FiCpu}
+                                    title="Telemetry"
+                                    description="System monitoring and analytics."
+                                    color="text-violet-300"
+                                />
+
+                                <FeatureItem
+                                    icon={FiZap}
+                                    title="Information services"
+                                    description="Access to the platform's tools."
+                                    color="text-pink-300"
+                                />
                             </div>
                         </div>
                     </aside>
                 </div>
 
-                <footer className="mt-10 flex flex-col items-center justify-between gap-4 border-t border-white/[0.07] pt-7 text-center sm:flex-row sm:text-left">
-                    <div>
-                        <p className="text-xs font-black tracking-wide text-neutral-300">
-                            Brainwave
-                            <span className="text-purple-400">.</span>
-                        </p>
+                <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.07] pt-5">
+                    <span className="text-xs font-bold text-slate-400">
+                        Brainwave <span className="text-violet-400">/</span> Identity Center
+                    </span>
 
-                        <p className="mt-1 text-[9px] text-neutral-600">
-                            Identity Center · Account Management
-                        </p>
-                    </div>
-
-                    <div className="flex items-center gap-2 text-[10px] text-neutral-600">
-                        <FaShieldAlt className="text-emerald-400" />
-                        Build your digital workspace
-                    </div>
-                </footer>
+                    <span className="inline-flex items-center gap-2 text-[10px] text-slate-500">
+                        <FaPerson />
+                        Account Management Module
+                    </span>
+                </div>
             </div>
         </Section>
     );
 };
 
-function Required() {
-    return <span className="ml-1 text-pink-400">*</span>;
-}
-
-function FormHeading({ number, title, description }) {
-    return (
-        <div className="mb-6 flex items-start gap-4">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-purple-400/20 bg-purple-400/[0.08] text-xs font-black text-purple-300">
-                {number}
-            </div>
-
-            <div>
-                <h3 className="text-base font-black text-white">
-                    {title}
-                </h3>
-
-                <p className="mt-1 text-[11px] leading-5 text-neutral-500">
-                    {description}
-                </p>
-            </div>
-        </div>
-    );
-}
-
-function Input({icon, label, name, value, onChange, placeholder, type = "text", required = false, error}) {
-    const autoComplete =
-        name === "firstName"
-            ? "given-name"
-            : name === "lastName"
-                ? "family-name"
-                : name === "email"
-                    ? "email"
-                    : name === "phone"
-                        ? "tel"
-                        : undefined;
-
+function AccountInput({label, name, icon: Icon, type = "text", placeholder, value, onChange, error, autoComplete, toggle, visible}) {
     return (
         <div className="min-w-0">
-            <label
-                htmlFor={name}
-                className="mb-2 block text-xs font-bold text-neutral-300"
-            >
-                {label}
-                {required && <Required />}
+            <label htmlFor={name} className="mb-2 block text-xs font-bold text-slate-300">
+                {label} <span className="text-violet-400">*</span>
             </label>
 
             <div className="relative">
-                <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-sm text-purple-300/70">
-                    {icon}
-                </span>
+                <Icon className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-violet-300/80" />
 
-                <input
-                    id={name}
-                    name={name}
-                    type={type}
-                    value={value}
-                    onChange={onChange}
-                    placeholder={placeholder}
-                    autoComplete={autoComplete}
-                    aria-invalid={Boolean(error)}
-                    aria-describedby={error ? `${name}-error` : undefined}
-                    className={`w-full rounded-xl border bg-[#090b14] py-3.5 pl-11 pr-4 text-sm text-white outline-none transition placeholder:text-neutral-600 focus:ring-2 focus:ring-purple-500/20 ${
-                        error
-                            ? "border-red-400/70 focus:border-red-400"
-                            : "border-white/10 focus:border-purple-400/70"
+                <input id={name} name={name} type={type} value={value} onChange={onChange} placeholder={placeholder} autoComplete={autoComplete} aria-invalid={Boolean(error)} aria-describedby={error ? `${name}-error` : undefined} className={`${FIELD_CLASS} pl-11 ${
+                        toggle ? "pr-12" : ""
+                    } ${
+                        error ? "border-red-400/60" : "border-white/10"
                     }`}
                 />
+
+                {toggle && (
+                    <button type="button" onClick={toggle} aria-label={visible ? "Hide password" : "Show password"} aria-pressed={visible} className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-2 text-slate-500 transition hover:text-cyan-300">
+                        {visible ? <FiEyeOff /> : <FiEye />}
+                    </button>
+                )}
             </div>
 
-            {error && (
-                <ErrorMessage
-                    id={`${name}-error`}
-                    message={error}
-                />
-            )}
+            <FieldError id={`${name}-error`} message={error} />
         </div>
     );
 }
 
-function ErrorMessage({ id, message }) {
+function FieldError({ id, message }) {
+    if (!message) return null;
+
     return (
-        <p
-            id={id}
-            role="alert"
-            className="mt-2 flex items-start gap-2 text-[10px] leading-5 text-red-400"
-        >
-            <FaExclamationCircle className="mt-0.5 shrink-0" />
+        <p id={id} role="alert" className="mt-2 flex items-start gap-2 text-xs leading-5 text-red-400">
+            <FiAlertCircle className="mt-0.5 shrink-0" />
             {message}
         </p>
     );
 }
 
-function PreviewItem({ icon, label, value }) {
+function Avatar({ avatar, initials, size }) {
+    return (
+        <div className={`${size} shrink-0 rounded-full bg-gradient-to-br from-violet-400 via-fuchsia-400 to-cyan-300 p-[2px] shadow-lg shadow-violet-500/15`}>
+            <div className="flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-[#17182a]">
+                {avatar ? (
+                    <img src={avatar} alt="Profile preview" className="h-full w-full object-cover" />
+                ) : (
+                    <span className="text-2xl font-black text-violet-300">
+                        {initials}
+                    </span>
+                )}
+            </div>
+        </div>
+    );
+}
+
+function PreviewRow({ icon: Icon, label, value }) {
     return (
         <div className="flex items-start gap-3">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/[0.04] text-xs text-purple-300">
-                {icon}
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/[0.04] text-cyan-300">
+                <Icon />
             </div>
 
-            <div className="min-w-0 flex-1">
-                <p className="text-[9px] font-bold uppercase tracking-wider text-neutral-600">
+            <div className="min-w-0">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
                     {label}
                 </p>
-
-                <p className="mt-1 break-words text-[11px] leading-5 text-neutral-300">
+                <p className="mt-1 break-words text-xs leading-5 text-slate-300">
                     {value}
                 </p>
             </div>
@@ -1256,19 +1079,19 @@ function PreviewItem({ icon, label, value }) {
     );
 }
 
-function SideFeature({ icon, title, description, color, bg }) {
+function FeatureItem({ icon: Icon, title, description, color }) {
     return (
         <div className="flex items-start gap-3">
-            <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${bg} ${color}`}>
-                {icon}
+            <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/[0.04] ${color}`}>
+                <Icon />
             </div>
 
             <div>
-                <h4 className="text-xs font-bold text-neutral-200">
+                <h5 className="text-xs font-bold text-slate-200">
                     {title}
-                </h4>
+                </h5>
 
-                <p className="mt-1 text-[10px] leading-5 text-neutral-500">
+                <p className="mt-1 text-xs leading-5 text-slate-500">
                     {description}
                 </p>
             </div>
@@ -1276,4 +1099,4 @@ function SideFeature({ icon, title, description, color, bg }) {
     );
 }
 
-export default Account;
+export default Accounts;

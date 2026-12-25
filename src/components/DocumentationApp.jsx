@@ -1,1226 +1,1724 @@
-import React, { useMemo, useState } from "react";
+import React, {
+    useEffect,
+    useMemo,
+    useRef,
+    useState,
+} from "react";
+
 import {
     FiActivity,
     FiArrowDown,
-    FiArrowUpRight,
+    FiArrowRight,
+    FiArrowUp,
+    FiBook,
     FiBookOpen,
+    FiBox,
+    FiCheck,
+    FiChevronDown,
     FiChevronRight,
     FiCode,
+    FiCommand,
     FiCpu,
     FiDatabase,
+    FiFileText,
     FiGitBranch,
     FiGlobe,
+    FiGrid,
     FiLayers,
-    FiLayout,
+    FiMenu,
     FiMessageSquare,
     FiMonitor,
+    FiRadio,
     FiSearch,
     FiServer,
+    FiSettings,
     FiShield,
     FiTerminal,
     FiUsers,
+    FiX,
     FiZap,
-    FiBox,
-    FiCommand,
 } from "react-icons/fi";
 
-const features = [
+const chapters = [
     {
-        number: "01",
+        id: "doc-overview",
+        title: "Overview",
+        icon: FiBookOpen,
+        group: "Getting started",
+    },
+    {
+        id: "features",
+        title: "Platform modules",
+        icon: FiGrid,
+        group: "Getting started",
+    },
+    {
+        id: "structure",
+        title: "Application structure",
+        icon: FiLayers,
+        group: "Getting started",
+    },
+    {
+        id: "architecture",
+        title: "System architecture",
+        icon: FiGitBranch,
+        group: "Technical reference",
+    },
+    {
+        id: "technologies",
+        title: "Technology stack",
+        icon: FiCode,
+        group: "Technical reference",
+    },
+    {
+        id: "api-reference",
+        title: "API reference",
+        icon: FiTerminal,
+        group: "Technical reference",
+    },
+    {
+        id: "telemetry-guide",
+        title: "Telemetry system",
+        icon: FiActivity,
+        group: "Advanced modules",
+    },
+    {
+        id: "graphics-module",
+        title: "3D visualization",
+        icon: FiBox,
+        group: "Advanced modules",
+    },
+];
+
+const categories = [
+    "All",
+    "Administration",
+    "Core experience",
+    "Platform systems",
+    "Advanced modules",
+];
+
+const modules = [
+    {
+        id: "01",
         title: "User Management",
         category: "Administration",
+        icon: FiUsers,
+        tone: "violet",
         description:
-            "Work with user accounts, profile information and account-related actions through a centralized interface.",
+            "Centralized account administration and user profile management.",
         details: [
             "Account overview",
             "Profile information",
             "User administration",
         ],
-        icon: FiUsers,
-        color: "violet",
+        purpose:
+            "Provide a unified interface for reviewing and managing user accounts within the platform.",
+        technologies: ["React", "Express", "MongoDB"],
     },
     {
-        number: "02",
-        title: "Search & Discovery",
+        id: "02",
+        title: "Global Search",
         category: "Core experience",
-        description:
-            "Find platform content and move between relevant information using a unified search experience.",
-        details: [
-            "Global search",
-            "Content discovery",
-            "Faster navigation",
-        ],
         icon: FiSearch,
-        color: "cyan",
+        tone: "cyan",
+        description:
+            "Search and discover relevant platform sections and information.",
+        details: [
+            "Section discovery",
+            "Search filtering",
+            "Navigation assistance",
+        ],
+        purpose:
+            "Reduce the time required to locate application sections through a centralized search interface.",
+        technologies: ["React", "JavaScript"],
     },
     {
-        number: "03",
+        id: "03",
         title: "Communication",
         category: "Core experience",
-        description:
-            "Use messaging and contact interfaces to support communication between users and platform services.",
-        details: [
-            "Messages",
-            "Contact forms",
-            "Community interaction",
-        ],
         icon: FiMessageSquare,
-        color: "pink",
+        tone: "pink",
+        description:
+            "Communication interfaces and user contact workflows.",
+        details: [
+            "Contact forms",
+            "Message interfaces",
+            "Information exchange",
+        ],
+        purpose:
+            "Support interaction between platform users and application services through dedicated communication components.",
+        technologies: ["React", "Express"],
     },
     {
-        number: "04",
+        id: "04",
         title: "Access Management",
         category: "Administration",
+        icon: FiShield,
+        tone: "emerald",
         description:
-            "Organize access-related interface functions and provide a foundation for role-based administration.",
+            "Role-oriented administration and access management interfaces.",
         details: [
             "Account roles",
-            "Access controls",
-            "Administrative workflows",
+            "Administrative controls",
+            "Account status",
         ],
-        icon: FiShield,
-        color: "emerald",
+        purpose:
+            "Organize administrative workflows around account roles and statuses. Server-side authorization must be enforced independently of the interface.",
+        technologies: ["React", "Node.js", "MongoDB"],
     },
     {
-        number: "05",
+        id: "05",
         title: "Responsive Interface",
         category: "Core experience",
-        description:
-            "Present platform content through adaptable layouts for desktop, tablet and mobile screen sizes.",
-        details: [
-            "Responsive layouts",
-            "Reusable components",
-            "Consistent navigation",
-        ],
         icon: FiMonitor,
-        color: "blue",
-    },
-    {
-        number: "06",
-        title: "Data & Backend Services",
-        category: "Platform systems",
+        tone: "blue",
         description:
-            "Connect the user interface with backend endpoints and organize application data through server-side services.",
+            "Adaptive layouts and reusable interface components.",
         details: [
-            "Node.js and Express",
-            "REST API endpoints",
-            "MongoDB data storage",
+            "Responsive grids",
+            "Adaptive navigation",
+            "Reusable components",
         ],
-        icon: FiDatabase,
-        color: "orange",
+        purpose:
+            "Maintain a consistent user experience across different screen sizes using responsive layout utilities.",
+        technologies: ["HTML5", "Tailwind CSS", "React"],
     },
     {
-        number: "07",
+        id: "06",
+        title: "Backend Services",
+        category: "Platform systems",
+        icon: FiDatabase,
+        tone: "amber",
+        description:
+            "Server-side routes, data processing and database access.",
+        details: [
+            "REST endpoints",
+            "Express routes",
+            "MongoDB integration",
+        ],
+        purpose:
+            "Separate server-side data operations from the presentation layer through HTTP endpoints.",
+        technologies: ["Node.js", "Express", "Mongoose"],
+    },
+    {
+        id: "07",
         title: "Activity & System Status",
         category: "Platform systems",
+        icon: FiActivity,
+        tone: "emerald",
         description:
-            "Provide interface areas for reviewing application activity, notifications and system availability information.",
+            "Application activity records and system status interfaces.",
         details: [
             "Activity log",
+            "System status",
             "Notifications",
-            "Service status",
         ],
-        icon: FiActivity,
-        color: "lime",
+        purpose:
+            "Present application events and service information in dedicated monitoring interfaces.",
+        technologies: ["React", "Express"],
     },
     {
-        number: "08",
+        id: "08",
         title: "Collaboration",
         category: "Core experience",
+        icon: FiGitBranch,
+        tone: "violet",
         description:
-            "Bring collaboration-related tools and shared information into a dedicated workspace.",
+            "A dedicated workspace for collaborative platform activities.",
         details: [
             "Shared workspace",
             "Team-oriented tools",
             "Information exchange",
         ],
-        icon: FiGitBranch,
-        color: "indigo",
+        purpose:
+            "Bring collaboration-related interfaces together within the Brainwave application.",
+        technologies: ["React", "JavaScript"],
     },
     {
-        number: "09",
+        id: "09",
         title: "3D Visualization",
         category: "Advanced modules",
+        icon: FiBox,
+        tone: "pink",
         description:
-            "Explore a separate native graphics module based on C++ and OpenGL for rendering interactive 3D scenes.",
+            "Native interactive graphics and three-dimensional scene rendering.",
         details: [
-            "C++",
             "OpenGL rendering",
-            "3D scene visualization",
+            "Camera navigation",
+            "Interactive 3D scenes",
         ],
-        icon: FiCpu,
-        color: "rose",
+        purpose:
+            "Extend the project with a separate native graphics module implemented using C++ and OpenGL.",
+        technologies: ["C++", "OpenGL", "MFC"],
     },
     {
-        number: "10",
+        id: "10",
         title: "Application Telemetry",
         category: "Advanced modules",
+        icon: FiRadio,
+        tone: "cyan",
         description:
-            "Provide a dedicated area for collecting and presenting application usage and session-related events.",
+            "Session information, application events and usage metrics.",
         details: [
-            "Application events",
-            "Session information",
-            "Usage metrics",
+            "Session tracking",
+            "Event collection",
+            "Telemetry visualization",
         ],
-        icon: FiZap,
-        color: "amber",
+        purpose:
+            "Collect application-level events and organize telemetry information for monitoring and analysis.",
+        technologies: ["React", "Express", "C++"],
     },
     {
-        number: "11",
+        id: "11",
         title: "Documentation & Updates",
         category: "Platform systems",
+        icon: FiBook,
+        tone: "blue",
         description:
-            "Explain the platform structure, describe available modules and communicate changes to users.",
+            "Technical documentation, platform guides and project updates.",
         details: [
             "Knowledge center",
-            "Platform guides",
+            "Module reference",
             "Project updates",
         ],
-        icon: FiBookOpen,
-        color: "fuchsia",
+        purpose:
+            "Describe the application structure, technology stack and functional modules in a centralized documentation workspace.",
+        technologies: ["React", "Tailwind CSS"],
+    },
+];
+
+const layers = [
+    {
+        number: "01",
+        title: "Presentation layer",
+        icon: FiMonitor,
+        tone: "violet",
+        technologies: ["React", "JavaScript", "Tailwind CSS"],
+        description:
+            "Renders the web interface, manages component state and provides interactive navigation.",
+    },
+    {
+        number: "02",
+        title: "Application layer",
+        icon: FiServer,
+        tone: "cyan",
+        technologies: ["Node.js", "Express", "REST API"],
+        description:
+            "Processes HTTP requests, executes application logic and provides routes for data operations.",
+    },
+    {
+        number: "03",
+        title: "Data layer",
+        icon: FiDatabase,
+        tone: "emerald",
+        technologies: ["MongoDB", "Mongoose"],
+        description:
+            "Organizes persistent application data using document-oriented collections and backend models.",
+    },
+    {
+        number: "04",
+        title: "Native desktop layer",
+        icon: FiCpu,
+        tone: "pink",
+        technologies: ["C++", "MFC", "OpenGL"],
+        description:
+            "Provides separate desktop components for telemetry processing and interactive 3D graphics.",
     },
 ];
 
 const technologies = [
     {
         name: "React",
-        category: "Frontend library",
-        description: "Component-based user interface",
+        group: "Frontend",
         icon: FiLayers,
-        color: "cyan",
+        tone: "cyan",
+        description: "Component-based user interfaces.",
     },
     {
         name: "JavaScript",
-        category: "Programming language",
-        description: "Client-side application logic",
+        group: "Frontend",
         icon: FiCode,
-        color: "amber",
+        tone: "amber",
+        description: "Application logic and interaction.",
     },
     {
         name: "HTML5",
-        category: "Markup",
-        description: "Semantic page structure",
-        icon: FiLayout,
-        color: "orange",
+        group: "Frontend",
+        icon: FiFileText,
+        tone: "pink",
+        description: "Semantic document structure.",
     },
     {
         name: "Tailwind CSS",
-        category: "Styling",
-        description: "Utility-first responsive design",
+        group: "Frontend",
         icon: FiMonitor,
-        color: "teal",
+        tone: "blue",
+        description: "Responsive utility-first styling.",
     },
     {
         name: "Node.js",
-        category: "Runtime",
-        description: "Server-side JavaScript environment",
+        group: "Backend",
         icon: FiTerminal,
-        color: "emerald",
+        tone: "emerald",
+        description: "Server-side JavaScript runtime.",
     },
     {
         name: "Express",
-        category: "Backend framework",
-        description: "HTTP routes and API services",
+        group: "Backend",
         icon: FiServer,
-        color: "violet",
+        tone: "violet",
+        description: "HTTP routes and API services.",
     },
     {
         name: "MongoDB",
-        category: "Database",
-        description: "Document-oriented data storage",
+        group: "Database",
         icon: FiDatabase,
-        color: "green",
+        tone: "emerald",
+        description: "Document-oriented data storage.",
     },
     {
-        name: "C++ / OpenGL",
-        category: "Graphics",
-        description: "Native 3D rendering module",
-        icon: FiCpu,
-        color: "pink",
+        name: "Mongoose",
+        group: "Database",
+        icon: FiLayers,
+        tone: "amber",
+        description: "Database models and schemas.",
+    },
+    {
+        name: "C++",
+        group: "Native",
+        icon: FiCode,
+        tone: "blue",
+        description: "Native desktop application logic.",
+    },
+    {
+        name: "MFC",
+        group: "Native",
+        icon: FiMonitor,
+        tone: "violet",
+        description: "Windows desktop interfaces.",
+    },
+    {
+        name: "OpenGL",
+        group: "Native",
+        icon: FiBox,
+        tone: "pink",
+        description: "Interactive 3D graphics rendering.",
     },
 ];
 
 const sections = [
-    ["Global Search", "Search across platform content", FiSearch, "Navigation"],
-    ["System Status", "Review system status information", FiActivity, "Monitoring"],
-    ["Activity Log", "Review recorded application activity", FiZap, "Monitoring"],
+    ["Global Search", "Search platform content", FiSearch, "Navigation"],
+    ["System Status", "Review service information", FiActivity, "Monitoring"],
+    ["Activity Log", "Review application events", FiTerminal, "Monitoring"],
     ["Notification Center", "View platform notifications", FiMessageSquare, "Communication"],
-    ["Admin Panel", "Access administrative tools", FiShield, "Administration"],
-    ["User Activity Monitoring", "Review application usage telemetry", FiCpu, "Monitoring"],
-    ["Documentation", "Read platform guides and information", FiBookOpen, "Information"],
-    ["Dashboard", "Open the main workspace", FiLayout, "Workspace"],
-    ["Collaboration", "Use collaboration-related tools", FiGitBranch, "Workspace"],
-    ["OpenGL", "Explore the native 3D module", FiBox, "Advanced modules"],
-    ["Updates", "Review project changes and news", FiZap, "Information"],
-    ["IntegrationHub", "View plan and service information", FiDatabase, "Information"],
-    ["Account", "Manage profile-related information", FiUsers, "Account"],
-    ["Messages", "Open the communication interface", FiMessageSquare, "Communication"],
-    ["Farewell", "The End of the project", FiBookOpen, 'End'],
-    ["Footer", "Find supplementary links and details", FiGlobe, "Navigation"],
-].map(([name, description, icon, group]) => ({
+    ["Admin Panel", "Open administrative tools", FiShield, "Administration"],
+    ["User Telemetry", "Review session and usage information", FiRadio, "Monitoring"],
+    ["Documentation", "Explore technical reference", FiBookOpen, "Information"],
+    ["Dashboard", "Open the main workspace", FiGrid, "Workspace"],
+    ["Collaboration", "Explore collaborative tools", FiGitBranch, "Workspace"],
+    ["OpenGL", "Explore the native graphics module", FiBox, "Advanced modules"],
+    ["Updates", "Review project changes", FiZap, "Information"],
+    ["IntegrationHub", "Explore integration-related information", FiDatabase, "Platform systems"],
+    ["Account", "Manage profile information", FiUsers, "Account"],
+    ["Messages", "Open communication interfaces", FiMessageSquare, "Communication"],
+    ["Farewell", "View the closing project section", FiBook, "Information"],
+    ["Footer", "Find supplementary information", FiGlobe, "Navigation"],
+].map(([name, description, icon, group], index) => ({
+    id: String(index + 1).padStart(2, "0"),
     name,
     description,
     icon,
     group,
 }));
 
-const architecture = [
+const apiEndpoints = [
     {
-        number: "01",
-        title: "Presentation layer",
-        subtitle: "User interface",
-        description: "The React application renders pages and reusable components. Tailwind CSS provides responsive layouts, visual styling and consistent interface elements.",
-        technologies: ["React", "JavaScript", "Tailwind CSS"],
-        icon: FiMonitor,
-        color: "violet",
+        method: "GET",
+        path: "/api/posts",
+        description: "Retrieve application posts.",
     },
     {
-        number: "02",
-        title: "Application & API layer",
-        subtitle: "Business logic",
-        description: "The application layer handles interface interactions and communicates with backend endpoints. The server exposes API routes for working with application data.",
-        technologies: ["React state", "Node.js", "Express"],
-        icon: FiServer,
-        color: "cyan",
+        method: "GET",
+        path: "/api/tickets",
+        description: "Retrieve support ticket information.",
     },
     {
-        number: "03",
-        title: "Data layer",
-        subtitle: "Persistence",
-        description: "MongoDB is used as the document-oriented database for application information. Backend services provide the access point between the interface and stored data.",
-        technologies: ["MongoDB", "Mongoose", "REST API"],
-        icon: FiDatabase,
-        color: "emerald",
-    },
-    {
-        number: "04",
-        title: "Native graphics module",
-        subtitle: "3D visualization",
-        description: "A separate C++ module using OpenGL is intended for native 3D rendering. It complements the web application as a graphics-focused component.",
-        technologies: ["C++", "MFC", "OpenGL"],
-        icon: FiCpu,
-        color: "pink",
+        method: "GET",
+        path: "/api/dashboard",
+        description: "Retrieve dashboard-related information.",
     },
 ];
 
-const colorStyles = {
-    violet: [
-        "text-violet-300",
-        "border-violet-400/20 group-hover:border-violet-300/50",
-        "bg-violet-400/10 border-violet-300/20",
-        "from-violet-500/15",
-        "bg-violet-300",
-    ],
-    cyan: [
-        "text-cyan-300",
-        "border-cyan-400/20 group-hover:border-cyan-300/50",
-        "bg-cyan-400/10 border-cyan-300/20",
-        "from-cyan-500/15",
-        "bg-cyan-300",
-    ],
-    pink: [
-        "text-pink-300",
-        "border-pink-400/20 group-hover:border-pink-300/50",
-        "bg-pink-400/10 border-pink-300/20",
-        "from-pink-500/15",
-        "bg-pink-300",
-    ],
-    emerald: [
-        "text-emerald-300",
-        "border-emerald-400/20 group-hover:border-emerald-300/50",
-        "bg-emerald-400/10 border-emerald-300/20",
-        "from-emerald-500/15",
-        "bg-emerald-300",
-    ],
-    blue: [
-        "text-blue-300",
-        "border-blue-400/20 group-hover:border-blue-300/50",
-        "bg-blue-400/10 border-blue-300/20",
-        "from-blue-500/15",
-        "bg-blue-300",
-    ],
-    orange: [
-        "text-orange-300",
-        "border-orange-400/20 group-hover:border-orange-300/50",
-        "bg-orange-400/10 border-orange-300/20",
-        "from-orange-500/15",
-        "bg-orange-300",
-    ],
-    lime: [
-        "text-lime-300",
-        "border-lime-400/20 group-hover:border-lime-300/50",
-        "bg-lime-400/10 border-lime-300/20",
-        "from-lime-500/15",
-        "bg-lime-300",
-    ],
-    indigo: [
-        "text-indigo-300",
-        "border-indigo-400/20 group-hover:border-indigo-300/50",
-        "bg-indigo-400/10 border-indigo-300/20",
-        "from-indigo-500/15",
-        "bg-indigo-300",
-    ],
-    rose: [
-        "text-rose-300",
-        "border-rose-400/20 group-hover:border-rose-300/50",
-        "bg-rose-400/10 border-rose-300/20",
-        "from-rose-500/15",
-        "bg-rose-300",
-    ],
-    amber: [
-        "text-amber-300",
-        "border-amber-400/20 group-hover:border-amber-300/50",
-        "bg-amber-400/10 border-amber-300/20",
-        "from-amber-500/15",
-        "bg-amber-300",
-    ],
-    fuchsia: [
-        "text-fuchsia-300",
-        "border-fuchsia-400/20 group-hover:border-fuchsia-300/50",
-        "bg-fuchsia-400/10 border-fuchsia-300/20",
-        "from-fuchsia-500/15",
-        "bg-fuchsia-300",
-    ],
-    teal: [
-        "text-teal-300",
-        "border-teal-400/20 group-hover:border-teal-300/50",
-        "bg-teal-400/10 border-teal-300/20",
-        "from-teal-500/15",
-        "bg-teal-300",
-    ],
-    green: [
-        "text-green-300",
-        "border-green-400/20 group-hover:border-green-300/50",
-        "bg-green-400/10 border-green-300/20",
-        "from-green-500/15",
-        "bg-green-300",
-    ],
+const telemetrySteps = [
+    {
+        title: "Event collection",
+        icon: FiRadio,
+        description:
+            "Application interactions and session events are collected by the telemetry component.",
+    },
+    {
+        title: "Processing",
+        icon: FiCpu,
+        description:
+            "Events are organized into structured records and used to calculate usage metrics.",
+    },
+    {
+        title: "Visualization",
+        icon: FiActivity,
+        description:
+            "Telemetry information is presented through monitoring interfaces and desktop visualizations.",
+    },
+    {
+        title: "Export",
+        icon: FiFileText,
+        description:
+            "Supported monitoring components can export collected information for further analysis.",
+    },
+];
+
+const tones = {
+    violet: {
+        text: "text-violet-300",
+        surface: "border-violet-400/25 bg-violet-500/10",
+        border: "hover:border-violet-400/50",
+        dot: "bg-violet-400",
+        glow: "shadow-[0_0_28px_rgba(139,92,246,0.12)]",
+    },
+    cyan: {
+        text: "text-cyan-300",
+        surface: "border-cyan-400/25 bg-cyan-500/10",
+        border: "hover:border-cyan-400/50",
+        dot: "bg-cyan-400",
+        glow: "shadow-[0_0_28px_rgba(34,211,238,0.12)]",
+    },
+    pink: {
+        text: "text-pink-300",
+        surface: "border-pink-400/25 bg-pink-500/10",
+        border: "hover:border-pink-400/50",
+        dot: "bg-pink-400",
+        glow: "shadow-[0_0_28px_rgba(236,72,153,0.12)]",
+    },
+    emerald: {
+        text: "text-emerald-300",
+        surface: "border-emerald-400/25 bg-emerald-500/10",
+        border: "hover:border-emerald-400/50",
+        dot: "bg-emerald-400",
+        glow: "shadow-[0_0_28px_rgba(52,211,153,0.12)]",
+    },
+    blue: {
+        text: "text-blue-300",
+        surface: "border-blue-400/25 bg-blue-500/10",
+        border: "hover:border-blue-400/50",
+        dot: "bg-blue-400",
+        glow: "shadow-[0_0_28px_rgba(96,165,250,0.12)]",
+    },
+    amber: {
+        text: "text-amber-300",
+        surface: "border-amber-400/25 bg-amber-500/10",
+        border: "hover:border-amber-400/50",
+        dot: "bg-amber-400",
+        glow: "shadow-[0_0_28px_rgba(251,191,36,0.12)]",
+    },
 };
 
-const SectionLabel = ({ number, children, color = "purple" }) => (
-    <div className="mb-4 flex items-center gap-3">
-        <span
-            className={`h-px w-9 ${
-                color === "cyan"
-                    ? "bg-cyan-400"
-                    : color === "pink"
-                        ? "bg-pink-400"
-                        : "bg-violet-400"
-            }`}
-        />
+const panelClass =
+    "rounded-2xl border border-white/[0.08] bg-[#11121e]";
 
-        <span
-            className={`font-mono text-[10px] font-bold uppercase tracking-[0.24em] ${
-                color === "cyan"
-                    ? "text-cyan-300"
-                    : color === "pink"
-                        ? "text-pink-300"
-                        : "text-violet-300"
-            }`}
-        >
-            {number} / {children}
+const IconTile = ({ icon: Icon, tone = "violet", size = "normal" }) => {
+    const style = tones[tone] || tones.violet;
+
+    return (
+        <span className={`inline-flex shrink-0 items-center justify-center rounded-xl border${size === "large" ? "h-14 w-14 text-2xl" : "h-11 w-11 text-xl"}${style.surface} ${style.text}`}>
+            <Icon aria-hidden="true" />
         </span>
+    );
+};
+
+const ChapterHeading = ({ number, label, title, description }) => (
+    <div className="mb-7">
+        <div className="mb-3 flex items-center gap-3">
+            <span className="h-px w-8 bg-violet-400" />
+
+            <span className="font-mono text-[10px] font-bold uppercase tracking-[0.22em] text-violet-300">
+                {number} / {label}
+            </span>
+        </div>
+
+        <h2 className="text-3xl font-bold tracking-tight text-white md:text-4xl">
+            {title}
+        </h2>
+
+        {description && (
+            <p className="mt-3 max-w-3xl text-sm leading-7 text-slate-400 md:text-base">
+                {description}
+            </p>
+        )}
+    </div>
+);
+
+const Tag = ({ children }) => (
+    <span className="rounded-md border border-white/10 bg-white/[0.035] px-2.5 py-1 font-mono text-[10px] text-slate-300">
+        {children}
+    </span>
+);
+
+const scrollToChapter = (id) => {
+    const element = document.getElementById(id);
+
+    if (element) {
+        element.scrollIntoView({
+            behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+            block: "start",
+        });
+    }
+};
+
+const ArchitectureDiagram = ({ onNavigate }) => (
+    <div className="relative overflow-hidden rounded-2xl border border-violet-400/20 bg-[#0b0d19] p-5 md:p-7">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-40[background-image:linear-gradient(rgba(139,92,246,0.12)_1px,transparent_1px),linear-gradient(90deg,rgba(139,92,246,0.12)_1px,transparent_1px)][background-size:24px_24px]" />
+
+        <div className="relative">
+            <div className="mb-6 flex items-center justify-between">
+                <span className="font-mono text-[10px] uppercase tracking-widest text-violet-300">
+                    System model
+                </span>
+
+                <FiGitBranch className="text-lg text-violet-400" />
+            </div>
+
+            <button type="button" onClick={() => onNavigate("architecture")} className="mx-auto flex w-full max-w-sm items-center gap-3 rounded-xl border border-violet-400/35 bg-[#21183a] p-4 text-left transition hover:border-violet-300">
+                <IconTile icon={FiMonitor} tone="violet" />
+
+                <span className="flex-1">
+                    <span className="block font-bold text-white">
+                        Web application
+                    </span>
+                    <span className="text-xs text-violet-200">
+                        React / Tailwind CSS
+                    </span>
+                </span>
+
+                <FiChevronRight className="text-violet-300" />
+            </button>
+
+            <div className="flex h-9 items-center justify-center text-cyan-300">
+                <FiArrowDown />
+            </div>
+
+            <div className="mx-auto flex max-w-sm items-center gap-3 rounded-xl border border-cyan-400/30 bg-[#10242d] p-4">
+                <IconTile icon={FiServer} tone="cyan" />
+
+                <div>
+                    <p className="font-bold text-white">
+                        Backend services
+                    </p>
+                    <p className="text-xs text-cyan-200">
+                        Node.js / Express
+                    </p>
+                </div>
+            </div>
+
+            <div className="flex h-9 items-center justify-center text-emerald-300">
+                <FiArrowDown />
+            </div>
+
+            <div className="mx-auto flex max-w-sm items-center gap-3 rounded-xl border border-emerald-400/30 bg-[#10251f] p-4">
+                <IconTile icon={FiDatabase} tone="emerald" />
+
+                <div>
+                    <p className="font-bold text-white">
+                        Data storage
+                    </p>
+                    <p className="text-xs text-emerald-200">
+                        MongoDB / Mongoose
+                    </p>
+                </div>
+            </div>
+
+            <div className="mt-5 border-t border-dashed border-white/15 pt-5">
+                <button type="button" onClick={() => onNavigate("graphics-module")} className="flex w-full items-center gap-3 rounded-xl border border-pink-400/25 bg-pink-500/[0.07] p-4 text-left transition hover:border-pink-400/50">
+                    <IconTile icon={FiCpu} tone="pink" />
+
+                    <span className="flex-1">
+                        <span className="block font-bold text-white">
+                            Native modules
+                        </span>
+                        <span className="text-xs text-pink-200">
+                            C++ / MFC / OpenGL
+                        </span>
+                    </span>
+
+                    <FiArrowRight className="text-pink-300" />
+                </button>
+
+                <p className="mt-3 text-center text-[11px] text-slate-500">
+                    Separate desktop components
+                </p>
+            </div>
+        </div>
     </div>
 );
 
 const DocumentationApp = () => {
+    const [activeChapter, setActiveChapter] = useState("doc-overview");
+    const [mobileMenu, setMobileMenu] = useState(false);
+    const [searchOpen, setSearchOpen] = useState(false);
     const [search, setSearch] = useState("");
-    const [activeCategory, setActiveCategory] = useState("All");
+    const [moduleSearch, setModuleSearch] = useState("");
+    const [category, setCategory] = useState("All");
+    const [expandedModule, setExpandedModule] = useState(null);
+    const [structureGroup, setStructureGroup] = useState("All");
+    const [technologyGroup, setTechnologyGroup] = useState("All");
 
-    const categories = [
-        "All",
-        ...new Set(features.map((item) => item.category)),
-    ];
+    const searchRef = useRef(null);
+    const searchTriggerRef = useRef(null);
 
-    const filteredFeatures = useMemo(() => {
-        const query = search.trim().toLowerCase();
+    const navigate = (id) => {
+        setActiveChapter(id);
+        setMobileMenu(false);
+        setSearchOpen(false);
+        setSearch("");
 
-        return features.filter((item) => {
-            const categoryMatch =
-                activeCategory === "All" ||
-                item.category === activeCategory;
+        scrollToChapter(id);
+    };
 
-            const text = [
+    useEffect(() => {
+        const handleKeyDown = (event) => {
+            if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+                event.preventDefault();
+                setSearchOpen((previous) => !previous);
+                setMobileMenu(false);
+            }
+
+            if (event.key === "Escape") {
+                setSearchOpen(false);
+                setMobileMenu(false);
+            }
+        };
+
+        window.addEventListener("keydown", handleKeyDown);
+
+        return () => {
+            window.removeEventListener("keydown", handleKeyDown);
+        };
+    }, []);
+
+    useEffect(() => {
+        if (searchOpen && searchRef.current) {
+            searchRef.current.focus();
+        }
+    }, [searchOpen]);
+
+    useEffect(() => {
+        let frame = null;
+
+        const updateChapter = () => {
+            let current = chapters[0].id;
+
+            chapters.forEach((chapter) => {
+                const element = document.getElementById(chapter.id);
+
+                if (element && element.getBoundingClientRect().top <= 180) {
+                    current = chapter.id;
+                }
+            });
+
+            setActiveChapter(current);
+            frame = null;
+        };
+
+        const handleScroll = () => {
+            if (frame === null) {
+                frame = window.requestAnimationFrame(updateChapter);
+            }
+        };
+
+        window.addEventListener("scroll", handleScroll, { passive: true });
+        updateChapter();
+
+        return () => {
+            window.removeEventListener("scroll", handleScroll);
+
+            if (frame !== null) {
+                window.cancelAnimationFrame(frame);
+            }
+        };
+    }, []);
+
+    const filteredModules = useMemo(() => {
+        const query = moduleSearch.trim().toLowerCase();
+
+        return modules.filter((item) => {
+            const matchesCategory = category === "All" || item.category === category;
+
+            const content = [
                 item.title,
                 item.description,
                 item.category,
+                item.purpose,
                 ...item.details,
-            ]
-                .join(" ")
-                .toLowerCase();
+                ...item.technologies,
+            ].join(" ").toLowerCase();
 
-            return categoryMatch && text.includes(query);
+            return matchesCategory && content.includes(query);
         });
-    }, [search, activeCategory]);
+    }, [moduleSearch, category]);
 
-    const stats = [
-        [
-            features.length,
-            "Feature modules",
-            FiLayers,
-            "text-violet-300",
-        ],
-        [
-            sections.length,
-            "Application sections",
-            FiGlobe,
-            "text-cyan-300",
-        ],
-        [
-            technologies.length,
-            "Core technologies",
-            FiCode,
-            "text-pink-300",
-        ],
-        [
-            architecture.length,
-            "Architecture areas",
-            FiDatabase,
-            "text-emerald-300",
-        ],
+    const structureGroups = [
+        "All",
+        ...new Set(sections.map((item) => item.group)),
     ];
 
-    return (
-        <main id="documentation" className="relative isolate min-h-screen overflow-hidden bg-[#070711] px-4 pb-20 pt-24 text-white sm:px-6 md:px-8 md:pt-28 lg:px-12">
+    const filteredSections = sections.filter(
+        (item) => structureGroup === "All" || item.group === structureGroup
+    );
 
-            <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
-                <div className="absolute -left-48 top-0 h-[480px] w-[480px] rounded-full bg-violet-600/20 blur-[150px]" />
+    const technologyGroups = [
+        "All",
+        ...new Set(technologies.map((item) => item.group)),
+    ];
 
-                <div className="absolute -right-48 top-[650px] h-[520px] w-[520px] rounded-full bg-cyan-500/10 blur-[160px]" />
+    const filteredTechnologies = technologies.filter(
+        (item) => technologyGroup === "All" || item.group === technologyGroup
+    );
 
-                <div className="absolute bottom-[500px] left-1/4 h-[420px] w-[420px] rounded-full bg-fuchsia-600/10 blur-[150px]" />
+    const searchResults = useMemo(() => {
+        const query = search.trim().toLowerCase();
 
-                <div className="absolute inset-0 opacity-40 [background-image:linear-gradient(rgba(168,85,247,0.045)_1px,transparent_1px),linear-gradient(90deg,rgba(168,85,247,0.045)_1px,transparent_1px)] [background-size:52px_52px] [mask-image:linear-gradient(to_bottom,black,transparent_85%)]" />
+        const entries = [
+            ...chapters.map((chapter) => ({
+                title: chapter.title,
+                description: chapter.group,
+                target: chapter.id,
+                icon: chapter.icon,
+                type: "Chapter",
+            })),
+            ...modules.map((item) => ({
+                title: item.title,
+                description: `${item.description} ${item.details.join(" ")}`,
+                target: "features",
+                moduleId: item.id,
+                icon: item.icon,
+                type: "Module",
+            })),
+            ...technologies.map((item) => ({
+                title: item.name,
+                description: item.description,
+                target: "technologies",
+                icon: item.icon,
+                type: "Technology",
+            })),
+            ...apiEndpoints.map((item) => ({
+                title: `${item.method} ${item.path}`,
+                description: item.description,
+                target: "api-reference",
+                icon: FiTerminal,
+                type: "API",
+            })),
+        ];
 
-                <div className="absolute inset-0 bg-gradient-to-b from-transparent via-[#070711]/20 to-[#070711]" />
+        return entries.filter((item) =>
+            `${item.title} ${item.description} ${item.type}`
+                .toLowerCase()
+                .includes(query)
+        );
+    }, [search]);
+
+    const openSearchResult = (result) => {
+        if (result.moduleId) {
+            setCategory("All");
+            setModuleSearch("");
+            setExpandedModule(result.moduleId);
+        }
+
+        if (result.target === "technologies") {
+            setTechnologyGroup("All");
+        }
+
+        navigate(result.target);
+    };
+
+    const stats = [
+        {
+            value: modules.length,
+            label: "Platform modules",
+            icon: FiGrid,
+            tone: "violet",
+        },
+        {
+            value: sections.length,
+            label: "Application sections",
+            icon: FiLayers,
+            tone: "cyan",
+        },
+        {
+            value: technologies.length,
+            label: "Technologies",
+            icon: FiCode,
+            tone: "pink",
+        },
+        {
+            value: layers.length,
+            label: "Architecture layers",
+            icon: FiDatabase,
+            tone: "emerald",
+        },
+    ];
+
+    const sidebarContent = (
+        <>
+            <div className="mb-6 flex items-center gap-3 border-b border-white/[0.08] pb-5">
+                <IconTile icon={FiBookOpen} tone="violet" />
+
+                <div>
+                    <p className="font-bold text-white">
+                        Documentation
+                    </p>
+                    <p className="font-mono text-[10px] uppercase tracking-widest text-violet-300">
+                        Knowledge center
+                    </p>
+                </div>
             </div>
 
-            <div className="relative mx-auto max-w-7xl">
+            {["Getting started", "Technical reference", "Advanced modules"].map(
+                (group) => (
+                    <div key={group} className="mb-6">
+                        <p className="mb-3 px-3 font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500">
+                            {group}
+                        </p>
 
-                <header className="mb-24">
-                    <div className="mb-8 flex justify-center">
-                        <div className="inline-flex items-center gap-3 rounded-full border border-violet-400/25 bg-violet-500/[0.08] px-4 py-2.5 shadow-[0_0_30px_rgba(168,85,247,0.10)] backdrop-blur-xl">
-                            <span className="relative flex h-2 w-2">
-                                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-violet-400 opacity-60" />
-                                <span className="relative h-2 w-2 rounded-full bg-violet-300" />
-                            </span>
+                        <nav className="space-y-1" aria-label={group}>
+                            {chapters
+                                .filter((chapter) => chapter.group === group)
+                                .map((chapter) => {
+                                    const Icon = chapter.icon;
+                                    const selected = activeChapter === chapter.id;
 
-                            <FiBookOpen className="text-violet-300" />
+                                    return (
+                                        <button
+                                            key={chapter.id}
+                                            type="button"
+                                            onClick={() => navigate(chapter.id)}
+                                            aria-current={selected ? "location" : undefined}
+                                            className={`flex w-full items-center gap-3 rounded-xl border px-3 py-3 text-left text-sm transition
+                                                ${selected ? "border-violet-400/25 bg-violet-500/15 font-semibold text-violet-200" : "border-transparent text-slate-400 hover:bg-white/[0.04] hover:text-white"
+                                            }`}
+                                        >
+                                            <Icon className="shrink-0 text-base" />
 
-                            <span className="font-mono text-[10px] font-bold uppercase tracking-[0.22em] text-violet-200 sm:text-xs">
-                                Brainwave / Knowledge Center
-                            </span>
+                                            <span className="flex-1">
+                                                {chapter.title}
+                                            </span>
+
+                                            {selected && (
+                                                <span className="h-1.5 w-1.5 rounded-full bg-violet-300 shadow-[0_0_10px_#a78bfa]" />
+                                            )}
+                                        </button>
+                                    );
+                                })}
+                        </nav>
+                    </div>
+                )
+            )}
+
+            <div className="rounded-xl border border-cyan-400/15 bg-cyan-400/[0.04] p-4">
+                <FiCommand className="mb-3 text-lg text-cyan-300" />
+
+                <p className="text-xs font-semibold text-slate-200">
+                    Quick search
+                </p>
+
+                <p className="mt-1 text-xs leading-5 text-slate-500">
+                    Press Ctrl + K or ⌘ + K to search the documentation.
+                </p>
+            </div>
+        </>
+    );
+
+    return (
+        <main id="documentation" className="relative isolate min-h-screen overflow-hidden bg-[#070711] px-4 pb-16 pt-24 text-white sm:px-6 lg:px-8">
+
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+                <div className="absolute -left-40 top-0 h-[480px] w-[480px] rounded-full bg-violet-600/15 blur-[140px]" />
+
+                <div className="absolute -right-48 top-40 h-[500px] w-[500px] rounded-full bg-cyan-500/10 blur-[150px]" />
+
+                <div className="absolute inset-0 opacity-40
+                    [background-image:linear-gradient(rgba(139,92,246,0.06)_1px,transparent_1px),linear-gradient(90deg,rgba(139,92,246,0.06)_1px,transparent_1px)]
+                    [background-size:48px_48px]
+                    [mask-image:linear-gradient(to_bottom,black,transparent_75%)]"
+                />
+            </div>
+
+            <div className="mx-auto max-w-[1600px]">
+
+                <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                        <span className="flex h-9 w-9 items-center justify-center rounded-lg border border-violet-400/25 bg-violet-500/10 text-violet-300">
+                            <FiBookOpen />
+                        </span>
+
+                        <div>
+                            <p className="font-bold tracking-tight">
+                                Brainwave
+                            </p>
+                            <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-slate-500">
+                                Technical documentation
+                            </p>
                         </div>
                     </div>
 
-                    <div className="mx-auto max-w-5xl text-center">
-                        <p className="mb-5 font-mono text-[10px] uppercase tracking-[0.35em] text-cyan-400 sm:text-xs">
-                            // Platform documentation
-                        </p>
+                    <div className="flex items-center gap-2">
+                        <button ref={searchTriggerRef} type="button" onClick={() => setSearchOpen(true)} className="flex items-center gap-3 rounded-xl border border-white/10 bg-[#11121e] px-4 py-2.5 text-sm text-slate-300 transition hover:border-violet-400/40">
+                            <FiSearch className="text-violet-300" />
+                            <span>Search docs</span>
 
-                        <h1 className="text-4xl font-black leading-[1.08] tracking-tight sm:text-5xl md:text-7xl lg:text-[5.4rem]">
-                            Understand the
+                            <kbd className="hidden rounded-md border border-white/10 bg-black/20 px-2 py-1 font-mono text-[10px] text-slate-500 sm:inline">
+                                Ctrl K
+                            </kbd>
+                        </button>
 
-                            <span className="mt-2 block bg-gradient-to-r from-violet-400 via-fuchsia-400 to-cyan-300 bg-clip-text text-transparent">
-                                Brainwave ecosystem.
-                            </span>
-                        </h1>
-
-                        <p className="mx-auto mt-7 max-w-2xl text-sm leading-8 text-slate-400 md:text-base">
-                            Explore the platform's modules, application
-                            structure and technology stack. This knowledge
-                            center describes how the web interface, backend
-                            services and native 3D component fit into the
-                            project.
-                        </p>
-
-                        <div className="mt-9 flex flex-wrap justify-center gap-3">
-                            <a
-                                href="#features"
-                                className="group inline-flex items-center gap-3 rounded-xl border border-violet-300/40 bg-violet-600 px-6 py-3.5 text-sm font-bold text-white shadow-[0_0_28px_rgba(139,92,246,0.22)] transition hover:-translate-y-1 hover:bg-violet-500 hover:shadow-[0_0_38px_rgba(139,92,246,0.35)]"
-                            >
-                                Explore modules
-
-                                <FiArrowUpRight className="transition-transform group-hover:translate-x-1 group-hover:-translate-y-1" />
-                            </a>
-
-                            <a
-                                href="#architecture"
-                                className="inline-flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-6 py-3.5 text-sm font-bold text-slate-200 transition hover:-translate-y-1 hover:border-cyan-300/40 hover:bg-cyan-400/[0.06] hover:text-cyan-200"
-                            >
-                                <FiCommand className="text-cyan-300" />
-                                View architecture
-                            </a>
-                        </div>
+                        <button type="button" onClick={() => setMobileMenu(!mobileMenu)} aria-label="Toggle documentation navigation" aria-expanded={mobileMenu} className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/10 bg-[#11121e] text-xl text-violet-300 lg:hidden">
+                            {mobileMenu ? <FiX /> : <FiMenu />}
+                        </button>
                     </div>
+                </div>
 
-                    <div className="mx-auto mt-16 grid max-w-5xl grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
-                        {stats.map(([value, label, Icon, color]) => (
-                            <article
-                                key={label}
-                                className="group relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#11111f]/80 p-4 shadow-xl shadow-black/20 backdrop-blur-xl transition hover:-translate-y-1 hover:border-violet-400/40 sm:p-5"
-                            >
-                                <div className="absolute inset-x-5 top-0 h-px bg-gradient-to-r from-transparent via-violet-400/70 to-transparent opacity-50 group-hover:opacity-100" />
+                {mobileMenu && (
+                    <aside className={`${panelClass} mb-6 p-5 lg:hidden`}>
+                        {sidebarContent}
+                    </aside>
+                )}
 
-                                <div className="mb-5 flex items-center justify-between">
-                                    <Icon className={`text-xl ${color}`} />
+                <div className="grid items-start gap-6 lg:grid-cols-[245px_minmax(0,1fr)] xl:gap-8">
 
-                                    <span className="font-mono text-[9px] uppercase tracking-widest text-slate-600">
-                                        Overview
-                                    </span>
+                    <aside className="sticky top-24 hidden max-h-[calc(100vh-7rem)] overflow-y-auto rounded-2xl border border-white/[0.08] bg-[#0e101b]/95 p-4 lg:block">
+                        {sidebarContent}
+                    </aside>
+
+                    <div className="min-w-0 space-y-16">
+
+                        <section id="doc-overview" className="scroll-mt-28">
+                            <div className="relative overflow-hidden rounded-3xl border border-violet-400/20 bg-[#11111f] p-6 md:p-9 xl:p-10">
+                                <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-violet-500/20 blur-[90px]" />
+
+                                <div aria-hidden="true" className="pointer-events-none absolute -bottom-20 left-1/3 h-52 w-52 rounded-full bg-cyan-500/10 blur-[80px]" />
+
+                                <div className="relative grid items-center gap-8 xl:grid-cols-[1.05fr_0.95fr]">
+                                    <div>
+                                        <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-violet-400/25 bg-violet-500/10 px-3 py-2">
+                                            <FiBookOpen className="text-violet-300" />
+
+                                            <span className="font-mono text-[10px] uppercase tracking-widest text-violet-200">
+                                                Project reference
+                                            </span>
+                                        </div>
+
+                                        <h1 className="text-4xl font-black leading-[1.08] tracking-tight sm:text-5xl xl:text-6xl">
+                                            Brainwave
+
+                                            <span className="mt-2 block bg-gradient-to-r from-violet-400 via-fuchsia-400 to-cyan-300 bg-clip-text text-transparent">
+                                                Documentation
+                                            </span>
+                                        </h1>
+
+                                        <p className="mt-5 text-sm leading-7 text-slate-400 md:text-base">
+                                            Technical knowledge center for the
+                                            Brainwave information platform.
+                                            Explore application modules,
+                                            architecture, backend services,
+                                            telemetry and native 3D visualization.
+                                        </p>
+
+                                        <div className="mt-7 flex flex-wrap gap-3">
+                                            <button type="button" onClick={() => navigate("features")} className="inline-flex items-center gap-3 rounded-xl bg-violet-600 px-5 py-3 text-sm font-bold text-white shadow-[0_0_24px_rgba(139,92,246,0.25)] transition hover:bg-violet-500">
+                                                Explore modules
+                                                <FiArrowDown />
+                                            </button>
+
+                                            <button type="button" onClick={() => navigate("architecture")} className="inline-flex items-center gap-3 rounded-xl border border-cyan-400/25 bg-cyan-500/[0.06] px-5 py-3 text-sm font-semibold text-cyan-200 transition hover:bg-cyan-500/10">
+                                                <FiGitBranch />
+                                                Architecture
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <ArchitectureDiagram onNavigate={navigate} />
                                 </div>
+                            </div>
 
-                                <p className={`text-3xl font-black tracking-tight ${color}`}>
-                                    {String(value).padStart(2, "0")}
-                                </p>
+                            <div className="mt-4 grid grid-cols-2 gap-3 xl:grid-cols-4">
+                                {stats.map((stat) => {
+                                    const style = tones[stat.tone];
 
-                                <p className="mt-2 text-xs font-medium text-slate-400 sm:text-sm">
-                                    {label}
-                                </p>
+                                    return (
+                                        <article key={stat.label} className={`${panelClass} p-4 transition hover:border-white/20`}>
+                                            <div className="mb-4 flex items-center justify-between">
+                                                <IconTile
+                                                    icon={stat.icon}
+                                                    tone={stat.tone}
+                                                />
+
+                                                <span className={`h-2 w-2 rounded-full ${style.dot}`} />
+                                            </div>
+
+                                            <p className={`text-3xl font-black ${style.text}`}>
+                                                {String(stat.value).padStart(2, "0")}
+                                            </p>
+
+                                            <p className="mt-1 text-xs text-slate-400">
+                                                {stat.label}
+                                            </p>
+                                        </article>
+                                    );
+                                })}
+                            </div>
+
+                            <article className={`${panelClass} mt-5 p-6 md:p-8`}>
+                                <ChapterHeading
+                                    number="01"
+                                    label="Project overview"
+                                    title="About Brainwave"
+                                    description="An interactive information platform with modular web services, application telemetry and native graphics components."
+                                />
+
+                                <div className="grid gap-5 md:grid-cols-2">
+                                    <div>
+                                        <h3 className="mb-3 font-bold text-violet-200">
+                                            Project objective
+                                        </h3>
+
+                                        <p className="text-sm leading-7 text-slate-400">
+                                            The project brings together user
+                                            management, information discovery,
+                                            communication and administrative
+                                            tools within a unified web
+                                            application. Its modular structure
+                                            separates interface components,
+                                            backend logic and data storage.
+                                        </p>
+                                    </div>
+
+                                    <div>
+                                        <h3 className="mb-3 font-bold text-cyan-200">
+                                            Technical direction
+                                        </h3>
+
+                                        <p className="text-sm leading-7 text-slate-400">
+                                            React provides the web interface,
+                                            while Node.js, Express and MongoDB
+                                            support server-side operations.
+                                            Separate C++ and MFC components
+                                            extend the project with desktop
+                                            telemetry and OpenGL visualization.
+                                        </p>
+                                    </div>
+                                </div>
                             </article>
-                        ))}
-                    </div>
-                </header>
+                        </section>
 
-                <section
-                    className="mb-24"
-                    aria-labelledby="overview-title"
-                >
-                    <SectionLabel number="01">
-                        Overview
-                    </SectionLabel>
-
-                    <div className="grid gap-5 lg:grid-cols-[1.25fr_0.75fr]">
-
-                        <article className="relative overflow-hidden rounded-3xl border border-violet-400/20 bg-[#11111f]/90 p-7 shadow-2xl shadow-violet-950/20 md:p-10">
-                            <div
-                                aria-hidden="true"
-                                className="absolute -right-20 -top-20 h-64 w-64 rounded-full bg-violet-500/15 blur-[90px]"
+                        <section id="features" className="scroll-mt-28">
+                            <ChapterHeading
+                                number="02"
+                                label="Functional reference"
+                                title="Platform modules"
+                                description="Explore the functional components of Brainwave. Expand a module to view its purpose and technologies."
                             />
 
-                            <div className="relative">
-                                <div className="mb-7 flex h-14 w-14 items-center justify-center rounded-2xl border border-violet-300/25 bg-violet-400/10">
-                                    <FiLayers className="text-2xl text-violet-300" />
+                            <div className={`${panelClass} mb-5 p-4`}>
+                                <label htmlFor="module-search" className="mb-2 block font-mono text-[10px] uppercase tracking-widest text-slate-500">
+                                    Module search
+                                </label>
+
+                                <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-[#090b14] px-4 py-3 focus-within:border-violet-400/50">
+                                    <FiSearch className="shrink-0 text-violet-300" />
+
+                                    <input id="module-search" type="search" value={moduleSearch} onChange={(event) => setModuleSearch(event.target.value)} placeholder="Search by module, function or technology..." className="min-w-0 flex-1 bg-transparent text-sm text-white outline-none placeholder:text-slate-600" />
                                 </div>
 
-                                <p className="mb-3 font-mono text-[10px] font-bold uppercase tracking-[0.24em] text-violet-300">
-                                    Platform overview
-                                </p>
-
-                                <h2
-                                    id="overview-title"
-                                    className="mb-6 text-3xl font-black tracking-tight md:text-4xl"
-                                >
-                                    About Brainwave
-                                </h2>
-
-                                <div className="space-y-4 text-sm leading-8 text-slate-400 md:text-base">
-                                    <p>
-                                        Brainwave is an interactive information
-                                        platform that brings together
-                                        account-related tools, content
-                                        discovery, communication and
-                                        administrative interfaces in one
-                                        application.
-                                    </p>
-
-                                    <p>
-                                        The web part is built around reusable
-                                        React components and communicates with
-                                        backend services. MongoDB provides
-                                        document-oriented data storage for the
-                                        server-side part of the project.
-                                    </p>
-
-                                    <p>
-                                        The project also includes a native
-                                        C++ / OpenGL direction for 3D
-                                        visualization. This graphics component
-                                        is described separately from the
-                                        browser-based interface.
-                                    </p>
-                                </div>
-
-                                <div className="mt-8 flex flex-wrap gap-2">
-                                    {[
-                                        "Modular interface",
-                                        "Backend services",
-                                        "Data-driven",
-                                        "3D graphics",
-                                    ].map((tag) => (
-                                        <span
-                                            key={tag}
-                                            className="rounded-lg border border-violet-300/20 bg-violet-400/[0.06] px-3 py-1.5 font-mono text-[9px] uppercase tracking-wider text-violet-200"
-                                        >
-                                            {tag}
-                                        </span>
+                                <div className="mt-4 flex flex-wrap gap-2">
+                                    {categories.map((item) => (
+                                        <button key={item} type="button" onClick={() => setCategory(item)} aria-pressed={category === item} className={`rounded-lg border px-3 py-2 text-xs font-semibold transition${category === item ? "border-violet-400/40 bg-violet-500/15 text-violet-200" : "border-white/10 text-slate-400 hover:border-white/25 hover:text-white"}`}>
+                                            {item}
+                                        </button>
                                     ))}
                                 </div>
                             </div>
-                        </article>
 
-                        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-1">
-
-                            <article className="rounded-3xl border border-cyan-400/20 bg-[#0d1820]/90 p-7 transition hover:border-cyan-300/40">
-                                <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-xl border border-cyan-300/20 bg-cyan-400/10">
-                                    <FiGlobe className="text-xl text-cyan-300" />
-                                </div>
-
-                                <p className="mb-2 font-mono text-[10px] uppercase tracking-widest text-cyan-400">
-                                    01 / Purpose
+                            <div className="mb-4 flex items-center justify-between gap-3">
+                                <p className="font-mono text-[10px] uppercase tracking-widest text-slate-500">
+                                    {filteredModules.length} / {modules.length} modules
                                 </p>
 
-                                <h3 className="mb-3 text-xl font-bold">
-                                    Unified experience
-                                </h3>
-
-                                <p className="text-sm leading-7 text-slate-400">
-                                    Organize information services and platform
-                                    tools in a consistent, accessible and
-                                    responsive environment.
-                                </p>
-                            </article>
-
-                            <article className="rounded-3xl border border-pink-400/20 bg-[#1a101d]/90 p-7 transition hover:border-pink-300/40">
-                                <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-xl border border-pink-300/20 bg-pink-400/10">
-                                    <FiTerminal className="text-xl text-pink-300" />
-                                </div>
-
-                                <p className="mb-2 font-mono text-[10px] uppercase tracking-widest text-pink-400">
-                                    02 / Approach
-                                </p>
-
-                                <h3 className="mb-3 text-xl font-bold">
-                                    Modular development
-                                </h3>
-
-                                <p className="text-sm leading-7 text-slate-400">
-                                    Separate interface, server-side logic,
-                                    data storage and native graphics
-                                    responsibilities into understandable
-                                    parts.
-                                </p>
-                            </article>
-                        </div>
-                    </div>
-                </section>
-
-                <section
-                    id="features"
-                    className="mb-24 scroll-mt-28"
-                    aria-labelledby="features-title"
-                >
-                    <div className="mb-8 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-                        <div>
-                            <SectionLabel number="02" color="pink">
-                                Capabilities
-                            </SectionLabel>
-
-                            <h2
-                                id="features-title"
-                                className="text-3xl font-black tracking-tight md:text-5xl"
-                            >
-                                Platform modules
-                            </h2>
-
-                            <p className="mt-4 max-w-2xl text-sm leading-7 text-slate-400 md:text-base">
-                                Browse the main functional areas. Use search
-                                or category filters to find a module.
-                            </p>
-                        </div>
-
-                        <div className="w-full lg:max-w-xs">
-                            <label
-                                htmlFor="module-search"
-                                className="sr-only"
-                            >
-                                Search modules
-                            </label>
-
-                            <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-[#11111f] px-4 py-3 transition focus-within:border-violet-400/50">
-                                <FiSearch className="shrink-0 text-slate-500" />
-
-                                <input
-                                    id="module-search"
-                                    type="search"
-                                    value={search}
-                                    onChange={(event) =>
-                                        setSearch(event.target.value)
-                                    }
-                                    placeholder="Search modules..."
-                                    className="w-full bg-transparent text-sm text-white outline-none placeholder:text-slate-600"
-                                />
-
-                                <span className="font-mono text-[9px] text-slate-600">
-                                    ⌘ K
-                                </span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div
-                        className="mb-7 flex flex-wrap gap-2"
-                        aria-label="Filter modules by category"
-                    >
-                        {categories.map((category) => (
-                            <button
-                                key={category}
-                                type="button"
-                                onClick={() =>
-                                    setActiveCategory(category)
-                                }
-                                aria-pressed={
-                                    activeCategory === category
-                                }
-                                className={`rounded-lg border px-3.5 py-2 text-xs font-semibold transition ${
-                                    activeCategory === category
-                                        ? "border-violet-300/40 bg-violet-500/15 text-violet-200 shadow-[0_0_18px_rgba(139,92,246,0.10)]"
-                                        : "border-white/10 bg-white/[0.02] text-slate-400 hover:border-white/20 hover:text-white"
-                                }`}
-                            >
-                                {category}
-                            </button>
-                        ))}
-                    </div>
-
-                    <div className="mb-4 flex items-center justify-between">
-                        <p className="font-mono text-[10px] uppercase tracking-widest text-slate-500">
-                            Showing {filteredFeatures.length} of{" "}
-                            {features.length} modules
-                        </p>
-
-                        {(search || activeCategory !== "All") && (
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    setSearch("");
-                                    setActiveCategory("All");
-                                }}
-                                className="text-xs font-semibold text-cyan-300 transition hover:text-cyan-200"
-                            >
-                                Clear filters
-                            </button>
-                        )}
-                    </div>
-
-                    {filteredFeatures.length ? (
-                        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                            {filteredFeatures.map((feature) => {
-                                const Icon = feature.icon;
-
-                                const [
-                                    text,
-                                    border,
-                                    iconBg,
-                                    glow,
-                                    dot,
-                                ] = colorStyles[feature.color];
-
-                                return (
-                                    <article
-                                        key={feature.number}
-                                        className={`group relative overflow-hidden rounded-2xl border bg-[#11111f]/90 p-6 shadow-xl shadow-black/20 transition duration-300 hover:-translate-y-1.5 hover:shadow-2xl ${border}`}
+                                {(moduleSearch || category !== "All") && (
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setModuleSearch("");
+                                            setCategory("All");
+                                        }}
+                                        className="text-xs text-cyan-300 hover:text-cyan-200"
                                     >
-                                        <div
-                                            aria-hidden="true"
-                                            className={`pointer-events-none absolute inset-0 bg-gradient-to-br ${glow} via-transparent to-transparent opacity-40 transition group-hover:opacity-100`}
-                                        />
+                                        Clear filters
+                                    </button>
+                                )}
+                            </div>
 
-                                        <div className="relative">
-                                            <div className="mb-7 flex items-start justify-between">
-                                                <div
-                                                    className={`flex h-12 w-12 items-center justify-center rounded-xl border ${iconBg}`}
-                                                >
-                                                    <Icon
-                                                        className={`text-xl ${text}`}
-                                                    />
+                            <div className="grid items-start gap-4 xl:grid-cols-2">
+                                {filteredModules.map((item) => {
+                                    const style = tones[item.tone];
+                                    const expanded = expandedModule === item.id;
+
+                                    return (
+                                        <article key={item.id} className={`${panelClass} overflow-hidden transition ${style.border}`}>
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    setExpandedModule(expanded ? null : item.id)
+                                                }
+                                                aria-expanded={expanded}
+                                                aria-controls={`module-detail-${item.id}`}
+                                                className="block w-full p-5 text-left md:p-6"
+                                            >
+                                                <div className="mb-5 flex items-center justify-between">
+                                                    <IconTile icon={item.icon} tone={item.tone} />
+
+                                                    <span className="font-mono text-[10px] text-slate-500">
+                                                        MOD / {item.id}
+                                                    </span>
                                                 </div>
 
-                                                <span className="font-mono text-xs text-slate-600">
-                                                    MODULE / {feature.number}
-                                                </span>
-                                            </div>
+                                                <p className={`mb-2 font-mono text-[10px] uppercase tracking-widest ${style.text}`}>
+                                                    {item.category}
+                                                </p>
 
-                                            <span
-                                                className={`mb-3 inline-flex rounded-md border border-white/[0.08] bg-black/20 px-2 py-1 font-mono text-[9px] uppercase tracking-wider ${text}`}
-                                            >
-                                                {feature.category}
-                                            </span>
+                                                <h3 className="text-xl font-bold text-white">
+                                                    {item.title}
+                                                </h3>
 
-                                            <h3 className="mb-3 text-lg font-bold text-white">
-                                                {feature.title}
-                                            </h3>
+                                                <p className="mt-2 text-sm leading-6 text-slate-400">
+                                                    {item.description}
+                                                </p>
 
-                                            <p className="min-h-[72px] text-sm leading-7 text-slate-400">
-                                                {feature.description}
-                                            </p>
+                                                <div className="mt-5 flex items-center justify-between border-t border-white/[0.08] pt-4">
+                                                    <span className={`text-xs font-semibold ${style.text}`}>
+                                                        {expanded ? "Hide reference" : "Module reference"}
+                                                    </span>
 
-                                            <ul className="mt-5 space-y-2 border-t border-white/[0.07] pt-5">
-                                                {feature.details.map(
-                                                    (detail) => (
-                                                        <li
-                                                            key={detail}
-                                                            className="flex items-center gap-2 text-xs text-slate-500"
-                                                        >
-                                                            <span
-                                                                className={`h-1.5 w-1.5 rounded-full ${dot}`}
-                                                            />
-                                                            {detail}
-                                                        </li>
-                                                    )
-                                                )}
-                                            </ul>
-                                        </div>
-                                    </article>
-                                );
-                            })}
-                        </div>
-                    ) : (
-                        <div className="rounded-2xl border border-dashed border-white/10 bg-white/[0.02] px-6 py-14 text-center">
-                            <FiSearch className="mx-auto mb-4 text-2xl text-slate-600" />
+                                                    <FiChevronDown className={`text-slate-400 transition-transform ${expanded ? "rotate-180" : ""}`} />
+                                                </div>
+                                            </button>
 
-                            <h3 className="font-semibold text-white">
-                                No modules found
-                            </h3>
+                                            {expanded && (
+                                                <div id={`module-detail-${item.id}`} className="border-t border-white/[0.08] bg-black/15 p-5 md:p-6">
+                                                    <h4 className="mb-2 text-sm font-bold text-white">
+                                                        Purpose
+                                                    </h4>
 
-                            <p className="mt-2 text-sm text-slate-500">
-                                Try another search term or select a different
-                                category.
-                            </p>
-                        </div>
-                    )}
-                </section>
+                                                    <p className="text-sm leading-6 text-slate-400">
+                                                        {item.purpose}
+                                                    </p>
 
-                <section
-                    id="structure"
-                    className="mb-24 scroll-mt-28"
-                    aria-labelledby="structure-title"
-                >
-                    <SectionLabel number="03" color="cyan">
-                        Navigation
-                    </SectionLabel>
+                                                    <h4 className="mb-3 mt-5 text-sm font-bold text-white">
+                                                        Functional scope
+                                                    </h4>
 
-                    <div className="mb-9">
-                        <h2
-                            id="structure-title"
-                            className="text-3xl font-black tracking-tight md:text-5xl"
-                        >
-                            Application structure
-                        </h2>
+                                                    <ul className="space-y-2">
+                                                        {item.details.map((detail) => (
+                                                            <li
+                                                                key={detail}
+                                                                className="flex items-center gap-2 text-sm text-slate-400"
+                                                            >
+                                                                <FiCheck className={`shrink-0 ${style.text}`} />
+                                                                {detail}
+                                                            </li>
+                                                        ))}
+                                                    </ul>
 
-                        <p className="mt-4 max-w-2xl text-sm leading-7 text-slate-400 md:text-base">
-                            A directory of the main sections available in
-                            the Brainwave interface. The list describes
-                            navigation structure rather than system
-                            availability.
-                        </p>
-                    </div>
+                                                    <div className="mt-5 flex flex-wrap gap-2">
+                                                        {item.technologies.map((tech) => (
+                                                            <Tag key={tech}>{tech}</Tag>
+                                                        ))}
+                                                    </div>
+                                                </div>
+                                            )}
+                                        </article>
+                                    );
+                                })}
+                            </div>
 
-                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                        {sections.map((section, index) => {
-                            const Icon = section.icon;
+                            {filteredModules.length === 0 && (
+                                <div className={`${panelClass} p-8 text-center`}>
+                                    <FiSearch className="mx-auto mb-3 text-2xl text-slate-500" />
 
-                            return (
-                                <article
-                                    key={section.name}
-                                    className="group flex items-center gap-4 rounded-xl border border-white/[0.08] bg-[#11111f]/80 p-4 transition hover:-translate-y-0.5 hover:border-cyan-400/30 hover:bg-cyan-500/[0.035]"
-                                >
-                                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-cyan-300/15 bg-cyan-400/[0.06]">
-                                        <Icon className="text-lg text-cyan-300" />
-                                    </div>
+                                    <h3 className="font-bold">No modules found</h3>
 
-                                    <div className="min-w-0 flex-1">
-                                        <div className="mb-1 flex items-center gap-2">
-                                            <h3 className="truncate text-sm font-bold text-white">
-                                                {section.name}
-                                            </h3>
-
-                                            <span className="font-mono text-[9px] text-slate-600">
-                                                {String(index + 1).padStart(
-                                                    2,
-                                                    "0"
-                                                )}
-                                            </span>
-                                        </div>
-
-                                        <p className="text-xs leading-5 text-slate-500">
-                                            {section.description}
-                                        </p>
-
-                                        <p className="mt-2 font-mono text-[9px] uppercase tracking-wider text-cyan-500/70">
-                                            {section.group}
-                                        </p>
-                                    </div>
-
-                                    <FiChevronRight className="shrink-0 text-slate-700 transition group-hover:translate-x-1 group-hover:text-cyan-300" />
-                                </article>
-                            );
-                        })}
-                    </div>
-                </section>
-
-                <section
-                    id="technologies"
-                    className="mb-24 scroll-mt-28"
-                    aria-labelledby="technologies-title"
-                >
-                    <div className="relative overflow-hidden rounded-3xl border border-violet-400/20 bg-[#11111f]/90 shadow-2xl shadow-violet-950/20">
-                        <div
-                            aria-hidden="true"
-                            className="absolute -right-32 -top-32 h-96 w-96 rounded-full bg-violet-600/15 blur-[120px]"
-                        />
-
-                        <div
-                            aria-hidden="true"
-                            className="absolute -bottom-32 -left-32 h-80 w-80 rounded-full bg-cyan-500/10 blur-[110px]"
-                        />
-
-                        <div className="relative border-b border-white/[0.08] p-7 md:p-10">
-                            <SectionLabel number="04">
-                                Technology stack
-                            </SectionLabel>
-
-                            <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-                                <div>
-                                    <h2
-                                        id="technologies-title"
-                                        className="text-3xl font-black md:text-4xl"
-                                    >
-                                        Tools behind the platform
-                                    </h2>
-
-                                    <p className="mt-4 max-w-2xl text-sm leading-7 text-slate-400">
-                                        The main technologies used across the
-                                        web application, backend services and
-                                        native graphics direction.
+                                    <p className="mt-2 text-sm text-slate-400">
+                                        Change the search term or category.
                                     </p>
                                 </div>
+                            )}
+                        </section>
 
-                                <span className="w-fit rounded-full border border-violet-300/20 bg-violet-400/[0.06] px-4 py-2 font-mono text-[10px] uppercase tracking-widest text-violet-200">
-                                    {technologies.length} technologies
-                                </span>
-                            </div>
-                        </div>
+                        <section id="structure" className="scroll-mt-28">
+                            <ChapterHeading
+                                number="03"
+                                label="Navigation directory"
+                                title="Application structure"
+                                description="A categorized directory of the main application sections and their responsibilities."
+                            />
 
-                        <div className="relative grid gap-3 p-5 sm:grid-cols-2 md:grid-cols-3 md:p-8 xl:grid-cols-4">
-                            {technologies.map((technology, index) => {
-                                const Icon = technology.icon;
-
-                                const [
-                                    text,
-                                    border,
-                                    iconBg,
-                                ] =
-                                colorStyles[technology.color] ||
-                                colorStyles.violet;
-
-                                return (
-                                    <article
-                                        key={technology.name}
-                                        className={`group rounded-xl border bg-[#080812]/80 p-5 transition hover:-translate-y-1 ${border}`}
+                            <div className="mb-5 flex flex-wrap gap-2">
+                                {structureGroups.map((group) => (
+                                    <button
+                                        key={group}
+                                        type="button"
+                                        onClick={() => setStructureGroup(group)}
+                                        aria-pressed={structureGroup === group}
+                                        className={`rounded-lg border px-3 py-2 text-xs font-semibold transition
+                                            ${structureGroup === group ? "border-cyan-400/40 bg-cyan-500/10 text-cyan-200" : "border-white/10 bg-white/[0.02] text-slate-400 hover:text-white"
+                                        }`}
                                     >
-                                        <div className="mb-5 flex items-center justify-between">
-                                            <div
-                                                className={`flex h-10 w-10 items-center justify-center rounded-xl border ${iconBg}`}
-                                            >
-                                                <Icon
-                                                    className={`text-lg ${text}`}
-                                                />
+                                        {group}
+                                    </button>
+                                ))}
+                            </div>
+
+                            <div className={`${panelClass} overflow-hidden`}>
+                                {filteredSections.map((item, index) => {
+                                    const Icon = item.icon;
+
+                                    return (
+                                        <article key={item.id} className={`flex items-center gap-4 p-4 transition hover:bg-cyan-500/[0.035] md:p-5 ${index > 0 ? "border-t border-white/[0.07]" : ""}`}>
+                                            <IconTile icon={Icon} tone="cyan" />
+
+                                            <div className="min-w-0 flex-1">
+                                                <h3 className="font-semibold text-white">
+                                                    {item.name}
+                                                </h3>
+
+                                                <p className="mt-1 text-xs leading-5 text-slate-400">
+                                                    {item.description}
+                                                </p>
                                             </div>
 
-                                            <span className="font-mono text-[10px] text-slate-600">
+                                            <div className="hidden text-right sm:block">
+                                                <p className="font-mono text-[10px] uppercase text-cyan-300">
+                                                    {item.group}
+                                                </p>
+
+                                                <p className="mt-1 font-mono text-[10px] text-slate-600">
+                                                    SEC / {item.id}
+                                                </p>
+                                            </div>
+                                        </article>
+                                    );
+                                })}
+                            </div>
+                        </section>
+
+                        <section id="architecture" className="scroll-mt-28">
+
+                            <ChapterHeading
+                                number="04"
+                                label="System design"
+                                title="Application architecture"
+                                description="The project is organized into distinct layers, each responsible for a specific part of the application."
+                            />
+
+                            <div className="space-y-4">
+                                {layers.map((layer) => {
+                                    const style = tones[layer.tone];
+
+                                    return (
+                                        <article key={layer.number} className={`${panelClass} relative overflow-hidden p-5 md:p-7 ${style.border}`}>
+                                            <div className={`absolute inset-y-0 left-0 w-1 ${style.dot}`} />
+
+                                            <div className="flex items-start gap-4">
+
+                                                <IconTile icon={layer.icon} tone={layer.tone} size="large" />
+
+                                                <div className="min-w-0 flex-1">
+                                                    <p className={`mb-2 font-mono text-[10px] uppercase tracking-widest ${style.text}`}>
+                                                        Layer / {layer.number}
+                                                    </p>
+
+                                                    <h3 className="text-xl font-bold">
+                                                        {layer.title}
+                                                    </h3>
+
+                                                    <p className="mt-3 text-sm leading-7 text-slate-400">
+                                                        {layer.description}
+                                                    </p>
+
+                                                    <div className="mt-4 flex flex-wrap gap-2">
+                                                        {layer.technologies.map((tech) => (
+                                                            <Tag key={tech}>{tech}</Tag>
+                                                        ))}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </article>
+                                    );
+                                })}
+                            </div>
+
+                            <div className="mt-5 rounded-xl border border-cyan-400/20 bg-cyan-500/[0.05] p-5">
+                                <h3 className="mb-2 flex items-center gap-2 font-semibold text-cyan-200">
+                                    <FiGitBranch />
+                                    Data flow
+                                </h3>
+
+                                <p className="font-mono text-xs leading-7 text-slate-300">
+                                    React interface → HTTP request → Express route
+                                    → MongoDB operation → JSON response → React state
+                                </p>
+
+                                <p className="mt-2 text-xs leading-6 text-slate-500">
+                                    The native desktop modules are documented
+                                    separately from the web request pipeline.
+                                </p>
+                            </div>
+                        </section>
+
+                        <section id="technologies" className="scroll-mt-28">
+                            <ChapterHeading
+                                number="05"
+                                label="Development stack"
+                                title="Core technologies"
+                                description="The technologies used across the frontend, backend, database and native desktop components."
+                            />
+
+                            <div className="mb-5 flex flex-wrap gap-2">
+                                {technologyGroups.map((group) => (
+                                    <button
+                                        key={group}
+                                        type="button"
+                                        onClick={() => setTechnologyGroup(group)}
+                                        aria-pressed={technologyGroup === group}
+                                        className={`rounded-lg border px-3 py-2 text-xs font-semibold transition
+                                            ${technologyGroup === group
+                                            ? "border-violet-400/40 bg-violet-500/15 text-violet-200"
+                                            : "border-white/10 text-slate-400 hover:text-white"
+                                        }`}
+                                    >
+                                        {group}
+                                    </button>
+                                ))}
+                            </div>
+
+                            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                                {filteredTechnologies.map((item) => (
+
+                                    <article key={item.name} className={`${panelClass} p-5 transition ${tones[item.tone].border}`}>
+                                        <div className="mb-4 flex items-center justify-between gap-2">
+                                            <IconTile
+                                                icon={item.icon}
+                                                tone={item.tone}
+                                            />
+
+                                            <span className={`font-mono text-[10px] uppercase tracking-wider ${tones[item.tone].text}`}>
+                                                {item.group}
+                                            </span>
+                                        </div>
+
+                                        <h3 className="text-lg font-bold">
+                                            {item.name}
+                                        </h3>
+
+                                        <p className="mt-2 text-sm leading-6 text-slate-400">
+                                            {item.description}
+                                        </p>
+                                    </article>
+                                ))}
+                            </div>
+                        </section>
+
+                        <section id="api-reference" className="scroll-mt-28">
+                            <ChapterHeading
+                                number="06"
+                                label="Backend reference"
+                                title="API endpoints"
+                                description="Reference routes for the Brainwave backend. This documentation describes the API structure and does not perform live availability checks."
+                            />
+
+                            <div className="mb-4 rounded-xl border border-cyan-400/20 bg-cyan-500/[0.05] p-4">
+                                <p className="mb-2 font-mono text-[10px] uppercase tracking-widest text-cyan-300">
+                                    Local development base URL
+                                </p>
+
+                                <code className="break-all text-sm text-slate-200">
+                                    http://localhost:3000
+                                </code>
+                            </div>
+
+                            <div className={`${panelClass} overflow-hidden`}>
+                                {apiEndpoints.map((endpoint, index) => (
+                                    <article key={endpoint.path} className={`p-5 ${index > 0 ? "border-t border-white/[0.08]" : ""}`}>
+                                        <div className="flex flex-wrap items-center gap-3">
+                                            <span className="rounded-md border border-emerald-400/25 bg-emerald-500/10 px-3 py-1.5 font-mono text-xs font-bold text-emerald-300">
+                                                {endpoint.method}
+                                            </span>
+
+                                            <code className="break-all text-sm font-semibold text-white">
+                                                {endpoint.path}
+                                            </code>
+                                        </div>
+
+                                        <p className="mt-3 text-sm leading-6 text-slate-400">
+                                            {endpoint.description}
+                                        </p>
+                                    </article>
+                                ))}
+                            </div>
+
+                            <div className="mt-4 rounded-xl border border-white/10 bg-[#0b0d18] p-5">
+                                <p className="mb-3 font-mono text-[10px] uppercase tracking-widest text-violet-300">
+                                    Example client request
+                                </p>
+
+                                <pre className="overflow-x-auto text-xs leading-7 text-cyan-200">
+                                    <code>{`const response = await fetch("http://localhost:3000/api/posts");
+if (!response.ok) {
+    throw new Error("Request failed");
+}
+
+const posts = await response.json();`}</code>
+                                </pre>
+                            </div>
+                        </section>
+
+                        <section id="telemetry-guide" className="scroll-mt-28">
+                            <ChapterHeading
+                                number="07"
+                                label="Advanced module"
+                                title="Telemetry system"
+                                description="The telemetry direction focuses on collecting application events, processing session information and presenting monitoring data."
+                            />
+
+                            <div className="grid gap-4 md:grid-cols-2">
+                                {telemetrySteps.map((step, index) => (
+                                    <article
+                                        key={step.title}
+                                        className={`${panelClass} p-5 md:p-6`}
+                                    >
+                                        <div className="mb-4 flex items-center justify-between">
+
+                                            <IconTile icon={step.icon} tone={index % 2 === 0 ? "cyan" : "violet"} />
+
+                                            <span className="font-mono text-xs text-slate-600">
                                                 0{index + 1}
                                             </span>
                                         </div>
 
-                                        <h3 className="text-sm font-bold text-white">
-                                            {technology.name}
+                                        <h3 className="text-lg font-bold">
+                                            {step.title}
                                         </h3>
 
-                                        <p
-                                            className={`mt-2 font-mono text-[9px] uppercase tracking-wider ${text}`}
-                                        >
-                                            {technology.category}
-                                        </p>
-
-                                        <p className="mt-3 text-xs leading-6 text-slate-500">
-                                            {technology.description}
+                                        <p className="mt-2 text-sm leading-7 text-slate-400">
+                                            {step.description}
                                         </p>
                                     </article>
-                                );
-                            })}
-                        </div>
-                    </div>
-                </section>
-
-                <section
-                    id="architecture"
-                    className="mb-24 scroll-mt-28"
-                    aria-labelledby="architecture-title"
-                >
-                    <SectionLabel number="05" color="pink">
-                        System design
-                    </SectionLabel>
-
-                    <div className="mb-9">
-                        <h2
-                            id="architecture-title"
-                            className="text-3xl font-black tracking-tight md:text-5xl"
-                        >
-                            Application architecture
-                        </h2>
-
-                        <p className="mt-4 max-w-2xl text-sm leading-7 text-slate-400 md:text-base">
-                            The project can be viewed as several cooperating
-                            areas. The native graphics component is shown as
-                            a separate module rather than being presented as
-                            a web server layer.
-                        </p>
-                    </div>
-
-                    <div className="grid gap-4 lg:grid-cols-2">
-                        {architecture.map((layer) => {
-                            const Icon = layer.icon;
-
-                            const [
-                                text,
-                                border,
-                                iconBg,
-                                glow,
-                            ] = colorStyles[layer.color];
-
-                            return (
-                                <article
-                                    key={layer.number}
-                                    className={`group relative overflow-hidden rounded-2xl border bg-[#11111f]/90 p-6 transition duration-300 hover:-translate-y-1 ${border} md:p-8`}
-                                >
-                                    <div
-                                        aria-hidden="true"
-                                        className={`pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-gradient-to-br ${glow} to-transparent blur-3xl opacity-70`}
-                                    />
-
-                                    <div className="relative">
-                                        <div className="mb-7 flex items-center justify-between">
-                                            <div
-                                                className={`flex h-12 w-12 items-center justify-center rounded-xl border ${iconBg}`}
-                                            >
-                                                <Icon
-                                                    className={`text-xl ${text}`}
-                                                />
-                                            </div>
-
-                                            <span className="font-mono text-[10px] tracking-widest text-slate-600">
-                                                LAYER_{layer.number}
-                                            </span>
-                                        </div>
-
-                                        <p
-                                            className={`mb-2 font-mono text-[9px] font-bold uppercase tracking-[0.2em] ${text}`}
-                                        >
-                                            {layer.subtitle}
-                                        </p>
-
-                                        <h3 className="mb-3 text-xl font-black text-white">
-                                            {layer.title}
-                                        </h3>
-
-                                        <p className="text-sm leading-7 text-slate-400">
-                                            {layer.description}
-                                        </p>
-
-                                        <div className="mt-6 flex flex-wrap gap-2 border-t border-white/[0.07] pt-5">
-                                            {layer.technologies.map(
-                                                (technology) => (
-                                                    <span
-                                                        key={technology}
-                                                        className={`rounded-lg border border-white/[0.08] bg-[#080812] px-3 py-2 font-mono text-[9px] ${text}`}
-                                                    >
-                                                        {technology}
-                                                    </span>
-                                                )
-                                            )}
-                                        </div>
-                                    </div>
-                                </article>
-                            );
-                        })}
-                    </div>
-
-                    <div className="mt-5 flex flex-col gap-4 rounded-2xl border border-cyan-400/15 bg-cyan-500/[0.035] p-5 sm:flex-row sm:items-center sm:justify-between">
-                        <div className="flex items-start gap-3">
-                            <FiArrowDown className="mt-1 shrink-0 text-cyan-300" />
-
-                            <p className="text-xs leading-6 text-slate-400">
-                                Web interface → API services → database.
-                                The C++ / OpenGL component is maintained as
-                                a distinct native graphics area.
-                            </p>
-                        </div>
-
-                        <span className="shrink-0 font-mono text-[9px] uppercase tracking-widest text-cyan-300">
-                            Project overview
-                        </span>
-                    </div>
-                </section>
-
-                <footer className="relative overflow-hidden rounded-3xl border border-violet-400/25 bg-gradient-to-br from-violet-600/15 via-[#11111f] to-cyan-500/[0.08] p-7 shadow-2xl shadow-violet-950/20 md:p-11">
-                    <div
-                        aria-hidden="true"
-                        className="pointer-events-none absolute -right-24 -top-32 h-80 w-80 rounded-full bg-violet-500/20 blur-[110px]"
-                    />
-
-                    <div
-                        aria-hidden="true"
-                        className="pointer-events-none absolute -bottom-32 -left-24 h-72 w-72 rounded-full bg-cyan-500/15 blur-[100px]"
-                    />
-
-                    <div className="relative flex flex-col gap-8 md:flex-row md:items-center md:justify-between">
-                        <div className="max-w-2xl">
-                            <div className="mb-5 flex items-center gap-3">
-                                <FiBookOpen className="text-xl text-violet-300" />
-
-                                <span className="font-mono text-[10px] font-bold uppercase tracking-[0.24em] text-violet-300">
-                                    Knowledge center
-                                </span>
+                                ))}
                             </div>
 
-                            <h2 className="text-3xl font-black leading-tight md:text-4xl">
-                                One platform.
+                            <div className="mt-5 rounded-2xl border border-violet-400/20 bg-violet-500/[0.06] p-6">
+                                <div className="mb-4 flex items-center gap-3">
+                                    <FiMonitor className="text-xl text-violet-300" />
 
-                                <span className="block bg-gradient-to-r from-violet-300 via-fuchsia-300 to-cyan-300 bg-clip-text text-transparent">
-                                    Connected components.
-                                </span>
-                            </h2>
+                                    <h3 className="text-lg font-bold">
+                                        Desktop telemetry workstation
+                                    </h3>
+                                </div>
 
-                            <p className="mt-5 text-sm leading-8 text-slate-400 md:text-base">
-                                This documentation provides an overview of
-                                Brainwave's modules, technologies and
-                                architectural direction.
-                            </p>
-                        </div>
+                                <p className="text-sm leading-7 text-slate-400">
+                                    The C++ / MFC telemetry workstation
+                                    provides a native interface for monitoring
+                                    metrics, managing collection controls and
+                                    reviewing recorded telemetry information.
+                                </p>
 
-                        <a
-                            href="#documentation"
-                            className="group inline-flex shrink-0 items-center justify-center gap-3 rounded-xl border border-violet-300/30 bg-[#080812]/70 px-6 py-4 text-sm font-bold text-violet-100 transition hover:-translate-y-1 hover:border-violet-200/60 hover:bg-violet-500/10"
-                        >
-                            Back to top
+                                <div className="mt-4 flex flex-wrap gap-2">
+                                    <Tag>C++</Tag>
+                                    <Tag>MFC</Tag>
+                                    <Tag>Metrics</Tag>
+                                    <Tag>Event log</Tag>
+                                    <Tag>Export</Tag>
+                                </div>
+                            </div>
+                        </section>
 
-                            <FiArrowUpRight className="transition-transform group-hover:-translate-y-1 group-hover:translate-x-1" />
-                        </a>
-                    </div>
-                </footer>
+                        <section id="graphics-module" className="scroll-mt-28">
+                            <ChapterHeading
+                                number="08"
+                                label="Native graphics"
+                                title="3D visualization module"
+                                description="A separate native graphics component designed to render interactive three-dimensional scenes using C++ and OpenGL."
+                            />
 
-                <div className="mt-8 flex flex-col gap-3 border-t border-white/[0.06] pt-6 sm:flex-row sm:items-center sm:justify-between">
-                    <p className="font-mono text-[9px] uppercase tracking-widest text-slate-600">
-                        Brainwave // Knowledge Center
-                    </p>
+                            <div className="relative overflow-hidden rounded-3xl border border-pink-400/20 bg-[#100d1e] p-6 md:p-8">
 
-                    <div className="flex items-center gap-2 font-mono text-[9px] uppercase tracking-widest text-slate-600">
-                        <span className="h-1.5 w-1.5 rounded-full bg-violet-400 shadow-[0_0_10px_#a78bfa]" />
-                        Project documentation
+                                <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-pink-500/15 blur-[90px]" />
+
+                                <div className="relative grid gap-6 md:grid-cols-2">
+                                    <div>
+                                        <IconTile
+                                            icon={FiBox}
+                                            tone="pink"
+                                            size="large"
+                                        />
+
+                                        <h3 className="mt-5 text-2xl font-bold">
+                                            Native rendering
+                                        </h3>
+
+                                        <p className="mt-3 text-sm leading-7 text-slate-400">
+                                            The OpenGL component extends
+                                            Brainwave with a desktop
+                                            visualization environment.
+                                            It demonstrates scene rendering,
+                                            camera movement and interactive
+                                            graphical objects.
+                                        </p>
+                                    </div>
+
+                                    <div className="space-y-3">
+                                        {[
+                                            ["Scene rendering", "Three-dimensional graphical objects"],
+                                            ["Camera navigation", "Interactive scene exploration"],
+                                            ["Visual elements", "Nodes, rings and data-flow effects"],
+                                            ["Desktop interface", "Native C++ / MFC environment"],
+                                        ].map(([title, description]) => (
+                                            <div key={title} className="rounded-xl border border-pink-400/15 bg-black/20 p-4">
+                                                <p className="flex items-center gap-2 text-sm font-semibold text-pink-200">
+                                                    <FiCheck />
+                                                    {title}
+                                                </p>
+
+                                                <p className="mt-1 text-xs leading-5 text-slate-400">
+                                                    {description}
+                                                </p>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
+
+                        <footer className="rounded-2xl border border-violet-400/20 bg-gradient-to-br from-violet-500/10 via-[#11121e] to-cyan-500/[0.05] p-6 md:p-8">
+                            <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+                                <div>
+                                    <p className="mb-2 font-mono text-[10px] uppercase tracking-widest text-violet-300">
+                                        Brainwave / Knowledge center
+                                    </p>
+
+                                    <h2 className="text-2xl font-bold">
+                                        Documentation reference
+                                    </h2>
+
+                                    <p className="mt-2 text-sm leading-6 text-slate-400">
+                                        Platform modules, architecture,
+                                        technologies and native components.
+                                    </p>
+                                </div>
+
+                                <button type="button" onClick={() => navigate("doc-overview")} className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-violet-400/30 bg-violet-500/10 px-5 py-3 text-sm font-semibold text-violet-200 transition hover:bg-violet-500/20">
+                                    <FiArrowUp />
+                                    Back to overview
+                                </button>
+                            </div>
+                        </footer>
                     </div>
                 </div>
             </div>
+
+            {searchOpen && (
+                <div className="fixed inset-0 z-[100] flex items-start justify-center bg-black/75 px-4 pt-[12vh] backdrop-blur-sm" onMouseDown={(event) => {
+                        if (event.target === event.currentTarget) {
+                            setSearchOpen(false);
+                        }
+                    }}
+                >
+                    <div role="dialog" aria-modal="true" aria-label="Search documentation" className="w-full max-w-2xl overflow-hidden rounded-2xl border border-violet-400/30 bg-[#10111d] shadow-[0_0_70px_rgba(139,92,246,0.18)]">
+                        <div className="flex items-center gap-3 border-b border-white/10 p-4">
+                            <FiSearch className="shrink-0 text-xl text-violet-300" />
+
+                            <input ref={searchRef} type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search chapters, modules, technologies..." className="min-w-0 flex-1 bg-transparent text-sm text-white outline-none placeholder:text-slate-500" />
+
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setSearchOpen(false);
+                                    searchTriggerRef.current?.focus();
+                                }}
+                                aria-label="Close search"
+                                className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 text-slate-400 hover:text-white"
+                            >
+                                <FiX />
+                            </button>
+                        </div>
+
+                        <div className="max-h-[55vh] overflow-y-auto p-3">
+                            <p className="px-3 pb-3 pt-2 font-mono text-[10px] uppercase tracking-widest text-slate-500">
+                                {search ? `${searchResults.length} results` : "Documentation index"}
+                            </p>
+
+                            {searchResults.map((result) => {
+                                const Icon = result.icon;
+
+                                return (
+                                    <button key={`${result.type}-${result.title}`} type="button" onClick={() => openSearchResult(result)} className="flex w-full items-center gap-3 rounded-xl p-3 text-left transition hover:bg-violet-500/10">
+                                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-violet-400/20 bg-violet-500/10 text-violet-300">
+                                            <Icon />
+                                        </span>
+
+                                        <span className="min-w-0 flex-1">
+                                            <span className="block text-sm font-semibold text-white">
+                                                {result.title}
+                                            </span>
+
+                                            <span className="mt-1 block truncate text-xs text-slate-500">
+                                                {result.description}
+                                            </span>
+                                        </span>
+
+                                        <span className="hidden font-mono text-[10px] uppercase text-violet-300 sm:block">
+                                            {result.type}
+                                        </span>
+
+                                        <FiChevronRight className="shrink-0 text-slate-600" />
+                                    </button>
+                                );
+                            })}
+
+                            {searchResults.length === 0 && (
+                                <div className="py-10 text-center">
+                                    <FiSearch className="mx-auto mb-3 text-2xl text-slate-600" />
+
+                                    <p className="font-semibold text-white">
+                                        No results found
+                                    </p>
+
+                                    <p className="mt-2 text-sm text-slate-500">
+                                        Try another keyword.
+                                    </p>
+                                </div>
+                            )}
+                        </div>
+
+                        <div className="flex items-center justify-between border-t border-white/10 px-4 py-3">
+                            <span className="font-mono text-[10px] text-slate-500">
+                                Brainwave documentation
+                            </span>
+
+                            <span className="font-mono text-[10px] text-slate-500">
+                                ESC to close
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            )}
         </main>
     );
 };

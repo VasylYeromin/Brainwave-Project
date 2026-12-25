@@ -329,13 +329,10 @@ const ModuleCard = ({ module, expanded, onToggle }) => {
     const ModuleIcon = module.icon || FiLayers;
 
     return (
+
         <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#10111e] transition-colors hover:border-white/20">
-            <button
-                type="button"
-                onClick={onToggle}
-                aria-expanded={expanded}
-                className="flex w-full items-center gap-4 p-5 text-left"
-            >
+
+            <button type="button" onClick={onToggle} aria-expanded={expanded} className="flex w-full items-center gap-4 p-5 text-left">
                 <div className={`rounded-xl p-3 ${style.iconBg}`}>
                     <ModuleIcon className={`h-5 w-5 ${style.icon}`} />
                 </div>
@@ -368,10 +365,7 @@ const ModuleCard = ({ module, expanded, onToggle }) => {
 
                     <div className="mt-4 grid gap-2 sm:grid-cols-2">
                         {module.details.map((detail) => (
-                            <div
-                                key={detail}
-                                className="flex items-center gap-2 text-sm text-slate-400"
-                            >
+                            <div key={detail} className="flex items-center gap-2 text-sm text-slate-400">
                                 <FiCheckCircle className="h-4 w-4 shrink-0 text-emerald-400" />
                                 {detail}
                             </div>
@@ -384,17 +378,12 @@ const ModuleCard = ({ module, expanded, onToggle }) => {
 };
 
 const EndpointRow = ({ endpoint, onCopy, copied }) => {
-    const methodStyle =
-        endpoint.method === "POST"
-            ? "bg-orange-500/10 text-orange-300"
-            : "bg-emerald-500/10 text-emerald-300";
+    const methodStyle = endpoint.method === "POST" ? "bg-orange-500/10 text-orange-300" : "bg-emerald-500/10 text-emerald-300";
 
     return (
         <div className="flex flex-col gap-3 border-b border-white/5 px-4 py-4 last:border-0 sm:flex-row sm:items-center">
             <div className="flex items-center gap-3 sm:w-24">
-                <span
-                    className={`rounded-md px-2 py-1 text-[10px] font-bold tracking-wider ${methodStyle}`}
-                >
+                <span className={`rounded-md px-2 py-1 text-[10px] font-bold tracking-wider ${methodStyle}`}>
                     {endpoint.method}
                 </span>
             </div>
@@ -408,12 +397,7 @@ const EndpointRow = ({ endpoint, onCopy, copied }) => {
                 </p>
             </div>
 
-            <button
-                type="button"
-                onClick={() => onCopy(endpoint.path)}
-                className="inline-flex items-center gap-2 self-start rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-300 transition-colors hover:bg-white/5 sm:self-center"
-                aria-label={`Copy ${endpoint.path}`}
-            >
+            <button type="button" onClick={() => onCopy(endpoint.path)} className="inline-flex items-center gap-2 self-start rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-300 transition-colors hover:bg-white/5 sm:self-center" aria-label={`Copy ${endpoint.path}`}>
                 {copied ? (
                     <FiCheckCircle className="h-4 w-4 text-emerald-400" />
                 ) : (
@@ -449,15 +433,9 @@ const IntegrationHub = () => {
         const query = searchTerm.trim().toLowerCase();
 
         return modules.filter((module) => {
-            const matchesCategory =
-                selectedCategory === "All" ||
-                module.category === selectedCategory;
+            const matchesCategory = selectedCategory === "All" || module.category === selectedCategory;
 
-            const matchesSearch =
-                !query ||
-                module.name.toLowerCase().includes(query) ||
-                module.description.toLowerCase().includes(query) ||
-                module.technology.toLowerCase().includes(query);
+            const matchesSearch = !query || module.name.toLowerCase().includes(query) || module.description.toLowerCase().includes(query) || module.technology.toLowerCase().includes(query);
 
             return matchesCategory && matchesSearch;
         });
@@ -477,18 +455,13 @@ const IntegrationHub = () => {
 
     const handleCopy = async (value) => {
         try {
-            if (
-                navigator.clipboard &&
-                typeof navigator.clipboard.writeText === "function"
-            ) {
+            if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
                 await navigator.clipboard.writeText(value);
                 setCopiedEndpoint(value);
                 setCopyMessage("");
                 window.setTimeout(() => setCopiedEndpoint(""), 1800);
             } else {
-                setCopyMessage(
-                    "Clipboard access is unavailable in this browser."
-                );
+                setCopyMessage("Clipboard access is unavailable in this browser.");
             }
         } catch (error) {
             setCopyMessage("Unable to copy. Please copy the endpoint manually.");
@@ -497,29 +470,20 @@ const IntegrationHub = () => {
 
     const handleCopyAll = async () => {
         const content = endpoints
-            .map((endpoint) => `${endpoint.method} ${endpoint.path}`)
-            .join("\n");
+            .map((endpoint) => `${endpoint.method} ${endpoint.path}`).join("\n");
 
         await handleCopy(content);
     };
 
-    const configuredCount = modules.filter(
-        (module) => module.status === "Configured"
-    ).length;
+    const configuredCount = modules.filter((module) => module.status === "Configured").length;
 
-    const demoCount = modules.filter(
-        (module) => module.status === "Demo"
-    ).length;
+    const demoCount = modules.filter((module) => module.status === "Demo").length;
 
-    const visibleActivity = showAllActivity
-        ? activityItems
-        : activityItems.slice(0, 3);
+    const visibleActivity = showAllActivity ? activityItems : activityItems.slice(0, 3);
 
     return (
-        <section
-            id="integration-hub"
-            className="relative overflow-hidden bg-[#080914] px-4 py-20 text-white sm:px-6 lg:px-8"
-        >
+        <section id="integration-hub" className="relative overflow-hidden bg-[#080914] px-4 py-20 text-white sm:px-6 lg:px-8">
+
             <div className="mx-auto max-w-7xl">
 
                 <div className="relative overflow-hidden rounded-3xl border border-white/10 bg-[#10111f] p-6 sm:p-10 lg:p-12">
@@ -546,20 +510,12 @@ const IntegrationHub = () => {
                             </p>
 
                             <div className="mt-8 flex flex-wrap gap-3">
-                                <button
-                                    type="button"
-                                    onClick={() => setActiveTab("Modules")}
-                                    className="inline-flex items-center gap-2 rounded-xl bg-purple-600 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-purple-500"
-                                >
+                                <button type="button" onClick={() => setActiveTab("Modules")} className="inline-flex items-center gap-2 rounded-xl bg-purple-600 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-purple-500">
                                     Explore modules
                                     <FiArrowRight className="h-4 w-4" />
                                 </button>
 
-                                <button
-                                    type="button"
-                                    onClick={() => setActiveTab("API Endpoints")}
-                                    className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-5 py-3 text-sm font-semibold text-slate-200 transition-colors hover:bg-white/10"
-                                >
+                                <button type="button" onClick={() => setActiveTab("API Endpoints")} className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-5 py-3 text-sm font-semibold text-slate-200 transition-colors hover:bg-white/10">
                                     View API endpoints
                                     <FiTerminal className="h-4 w-4" />
                                 </button>
@@ -696,9 +652,7 @@ const IntegrationHub = () => {
                                     setSearchTerm("");
                                 }}
                                 className={`whitespace-nowrap border-b-2 px-4 py-4 text-sm font-medium transition-colors ${
-                                    activeTab === tab
-                                        ? "border-purple-400 text-purple-300"
-                                        : "border-transparent text-slate-500 hover:text-slate-200"
+                                    activeTab === tab ? "border-purple-400 text-purple-300" : "border-transparent text-slate-500 hover:text-slate-200"
                                 }`}
                             >
                                 {tab}
@@ -818,13 +772,8 @@ const IntegrationHub = () => {
                                     const TechIcon = tech.icon;
 
                                     return (
-                                        <div
-                                            key={tech.name}
-                                            className="flex items-center gap-4 rounded-2xl border border-white/10 bg-[#10111e] p-5"
-                                        >
-                                            <div
-                                                className={`rounded-xl p-3 ${style.iconBg}`}
-                                            >
+                                        <div key={tech.name} className="flex items-center gap-4 rounded-2xl border border-white/10 bg-[#10111e] p-5">
+                                            <div className={`rounded-xl p-3 ${style.iconBg}`}>
                                                 <TechIcon
                                                     className={`h-5 w-5 ${style.icon}`}
                                                 />
@@ -927,11 +876,7 @@ const IntegrationHub = () => {
                                     module={module}
                                     expanded={expandedModule === module.id}
                                     onToggle={() =>
-                                        setExpandedModule(
-                                            expandedModule === module.id
-                                                ? ""
-                                                : module.id
-                                        )
+                                        setExpandedModule(expandedModule === module.id ? "" : module.id)
                                     }
                                 />
                             ))}
@@ -973,21 +918,14 @@ const IntegrationHub = () => {
                                 />
                             </div>
 
-                            <button
-                                type="button"
-                                onClick={handleCopyAll}
-                                className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-slate-300 transition-colors hover:bg-white/10"
-                            >
+                            <button type="button" onClick={handleCopyAll} className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-slate-300 transition-colors hover:bg-white/10">
                                 <FiCopy className="h-4 w-4" />
                                 Copy all endpoints
                             </button>
                         </div>
 
                         {copyMessage && (
-                            <p
-                                role="status"
-                                className="mb-4 text-sm text-orange-300"
-                            >
+                            <p role="status" className="mb-4 text-sm text-orange-300">
                                 {copyMessage}
                             </p>
                         )}
@@ -1063,17 +1001,10 @@ const IntegrationHub = () => {
 
                             <div className="divide-y divide-white/5">
                                 {visibleActivity.map((item, index) => (
-                                    <div
-                                        key={`${item.title}-${index}`}
-                                        className="flex gap-4 p-5"
-                                    >
+                                    <div key={`${item.title}-${index}`} className="flex gap-4 p-5">
                                         <div
                                             className={`mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
-                                                item.type === "success"
-                                                    ? "bg-emerald-500/10 text-emerald-300"
-                                                    : item.type === "warning"
-                                                        ? "bg-orange-500/10 text-orange-300"
-                                                        : "bg-cyan-500/10 text-cyan-300"
+                                                item.type === "success" ? "bg-emerald-500/10 text-emerald-300" : item.type === "warning" ? "bg-orange-500/10 text-orange-300" : "bg-cyan-500/10 text-cyan-300"
                                             }`}
                                         >
                                             {item.type === "success" ? (
@@ -1112,14 +1043,10 @@ const IntegrationHub = () => {
                                         }
                                         className="inline-flex items-center gap-2 text-sm font-medium text-purple-300 transition-colors hover:text-purple-200"
                                     >
-                                        {showAllActivity
-                                            ? "Show less"
-                                            : "Show all activity"}
+                                        {showAllActivity ? "Show less" : "Show all activity"}
                                         <FiChevronDown
                                             className={`h-4 w-4 transition-transform ${
-                                                showAllActivity
-                                                    ? "rotate-180"
-                                                    : ""
+                                                showAllActivity ? "rotate-180" : ""
                                             }`}
                                         />
                                     </button>
