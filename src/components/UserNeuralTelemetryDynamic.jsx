@@ -725,12 +725,7 @@ const UserNetwork3D = ({users, selectedUser, onSelectUser, rotation, onRotate}) 
                             ["+X", "down"],
                             ["RESET", "reset"]
                         ].map(([label, action]) => (
-                            <button
-                                key={action}
-                                type="button"
-                                onClick={() => onRotate(action)}
-                                className="rounded-lg border border-slate-700 bg-[#0b1220] px-3 py-2 text-[10px] font-semibold text-slate-300 transition-colors hover:border-cyan-500/40 hover:text-cyan-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
-                            >
+                            <button key={action} type="button" onClick={() => onRotate(action)} className="rounded-lg border border-slate-700 bg-[#0b1220] px-3 py-2 text-[10px] font-semibold text-slate-300 transition-colors hover:border-cyan-500/40 hover:text-cyan-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400">
                                 {label}
                             </button>
                         ))}
@@ -1149,9 +1144,7 @@ const UserNeuralTelemetryDynamic = () => {
                         : null;
 
             if (!records) {
-                throw new Error(
-                    "Unexpected sessions API response format"
-                );
+                throw new Error("Unexpected sessions API response format");
             }
 
             const normalized = records.map(normalizeUser);
@@ -1163,9 +1156,7 @@ const UserNeuralTelemetryDynamic = () => {
 
                 return (
                     normalized.find(
-                        (user) =>
-                            user.sessionId === previous?.sessionId
-                    ) || normalized[0]
+                        (user) => user.sessionId === previous?.sessionId) || normalized[0]
                 );
             });
 
@@ -1245,16 +1236,14 @@ const UserNeuralTelemetryDynamic = () => {
 
     const totalClicks = useMemo(
         () => users.reduce(
-            (total, user) => total + user.clicks,
-            0
+            (total, user) => total + user.clicks, 0
         ),
         [users]
     );
 
     const totalPageViews = useMemo(
         () => users.reduce(
-            (total, user) => total + user.pageViews,
-            0
+            (total, user) => total + user.pageViews, 0
         ),
         [users]
     );
@@ -1263,8 +1252,7 @@ const UserNeuralTelemetryDynamic = () => {
         if (!users.length) return 0;
 
         const total = users.reduce(
-            (sum, user) => sum + user.durationSeconds,
-            0
+            (sum, user) => sum + user.durationSeconds, 0
         );
 
         return Math.round(total / users.length);
@@ -1328,8 +1316,7 @@ const UserNeuralTelemetryDynamic = () => {
 
         setIsRefreshing(false);
 
-        showNotification(sessionsApiStatus === "offline" ? "Session service is unavailable. Check the backend." : "Session data refresh requested."
-        );
+        showNotification(sessionsApiStatus === "offline" ? "Session service is unavailable. Check the backend." : "Session data refresh requested.");
     };
 
     const handleRotate = (direction) => {
@@ -1436,19 +1423,13 @@ const UserNeuralTelemetryDynamic = () => {
         eventsRef.current = [];
         setEvents([]);
 
-        showNotification(
-            "Local event view cleared. Database records were not deleted."
-        );
+        showNotification("Local event view cleared. Database records were not deleted.");
     };
 
     const toggleCollection = () => {
         setIsCollecting((previous) => !previous);
 
-        showNotification(
-            isCollecting
-                ? "Browser event collection paused."
-                : "Browser event collection resumed."
-        );
+        showNotification(isCollecting ? "Browser event collection paused." : "Browser event collection resumed.");
     };
 
     return (
@@ -1480,12 +1461,11 @@ const UserNeuralTelemetryDynamic = () => {
 
                         <div className="flex flex-wrap items-center gap-2">
                             <button type="button" onClick={handleRefresh} disabled={isRefreshing} className="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-[#101827] px-4 py-3 text-xs font-semibold text-slate-300 transition-colors hover:border-cyan-500/40 hover:text-white disabled:cursor-not-allowed disabled:opacity-50">
-                                <FiRefreshCw
-                                    size={14}
-                                    className={isRefreshing ? "animate-spin" : ""}
-                                />
+
+                                <FiRefreshCw size={14} className={isRefreshing ? "animate-spin" : ""} />
 
                                 Refresh
+
                             </button>
 
                             <button
@@ -1645,11 +1625,7 @@ const UserNeuralTelemetryDynamic = () => {
                                         ].map((item) => {
                                             const percentage =
                                                 totalEvents > 0
-                                                    ? Math.min(
-                                                        100,
-                                                        item.value / totalEvents * 100
-                                                    )
-                                                    : 0;
+                                                    ? Math.min(100, item.value / totalEvents * 100) : 0;
 
                                             const Icon = item.icon;
 
@@ -1773,11 +1749,8 @@ const UserNeuralTelemetryDynamic = () => {
                 {activeTab === "sessions" && (
                     <div className="space-y-5">
                         <Panel className="p-5">
-                            <SectionHeading
-                                eyebrow="User management"
-                                title="Application sessions"
-                                description="Browse sessions received from the backend and inspect their activity."
-                            >
+
+                            <SectionHeading eyebrow="User management" title="Application sessions" description="Browse sessions received from the backend and inspect their activity.">
                                 <button type="button" onClick={handleExportUsers} className="inline-flex items-center gap-2 rounded-xl border border-slate-700 px-4 py-2.5 text-xs font-semibold text-slate-300 transition-colors hover:border-cyan-500/40 hover:text-cyan-300">
                                     <FiDownload size={14} />
                                     Export CSV
@@ -1786,10 +1759,8 @@ const UserNeuralTelemetryDynamic = () => {
 
                             <div className="mt-5 flex flex-col gap-3 sm:flex-row">
                                 <div className="relative flex-1">
-                                    <FiSearch
-                                        className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500"
-                                        size={15}
-                                    />
+
+                                    <FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" size={15} />
 
                                     <input
                                         type="search"
@@ -1885,11 +1856,8 @@ const UserNeuralTelemetryDynamic = () => {
                 {activeTab === "events" && (
                     <div className="space-y-5">
                         <Panel className="p-5">
-                            <SectionHeading
-                                eyebrow="Event analytics"
-                                title="Telemetry event monitor"
-                                description="Inspect events collected by the current browser session."
-                            >
+
+                            <SectionHeading eyebrow="Event analytics" title="Telemetry event monitor" description="Inspect events collected by the current browser session.">
                                 <div className="flex flex-wrap gap-2">
                                     <button
                                         type="button"
@@ -1900,11 +1868,7 @@ const UserNeuralTelemetryDynamic = () => {
                                         Export
                                     </button>
 
-                                    <button
-                                        type="button"
-                                        onClick={handleClearEvents}
-                                        className="inline-flex items-center gap-2 rounded-xl border border-red-500/20 px-3 py-2.5 text-xs font-semibold text-red-300 hover:bg-red-500/10"
-                                    >
+                                    <button type="button" onClick={handleClearEvents} className="inline-flex items-center gap-2 rounded-xl border border-red-500/20 px-3 py-2.5 text-xs font-semibold text-red-300 hover:bg-red-500/10">
                                         <FiTrash2 size={14} />
                                         Clear view
                                     </button>
@@ -1928,9 +1892,7 @@ const UserNeuralTelemetryDynamic = () => {
                                     </p>
 
                                     <p className="mt-2 text-2xl font-bold text-white">
-                                        {events.filter(
-                                            (event) => event.eventType === "click"
-                                        ).length}
+                                        {events.filter((event) => event.eventType === "click").length}
                                     </p>
                                 </div>
 
@@ -1952,9 +1914,7 @@ const UserNeuralTelemetryDynamic = () => {
                                     </p>
 
                                     <p className={`mt-2 text-sm font-bold ${
-                                        isCollecting
-                                            ? "text-emerald-400"
-                                            : "text-amber-400"
+                                        isCollecting ? "text-emerald-400" : "text-amber-400"
                                     }`}>
                                         {isCollecting ? "Running" : "Paused"}
                                     </p>
@@ -2032,9 +1992,7 @@ const UserNeuralTelemetryDynamic = () => {
                                         onClick={() => setEventFilter(value)}
                                         aria-pressed={eventFilter === value}
                                         className={`rounded-lg border px-3 py-2 text-[10px] font-semibold transition-colors ${
-                                            eventFilter === value
-                                                ? "border-cyan-500/30 bg-cyan-500/10 text-cyan-300"
-                                                : "border-slate-800 text-slate-500 hover:text-slate-200"
+                                            eventFilter === value ? "border-cyan-500/30 bg-cyan-500/10 text-cyan-300" : "border-slate-800 text-slate-500 hover:text-slate-200"
                                         }`}
                                     >
                                         {label}
@@ -2181,10 +2139,7 @@ const UserNeuralTelemetryDynamic = () => {
 
                             <div className="mt-6 grid grid-cols-1 gap-3 md:grid-cols-[1fr_auto_1fr_auto_1fr] md:items-center">
                                 <div className="rounded-xl border border-cyan-500/20 bg-cyan-500/5 p-5 text-center">
-                                    <FiMonitor
-                                        size={23}
-                                        className="mx-auto text-cyan-400"
-                                    />
+                                    <FiMonitor size={23} className="mx-auto text-cyan-400" />
 
                                     <p className="mt-3 text-xs font-bold text-white">
                                         Browser client
@@ -2195,10 +2150,7 @@ const UserNeuralTelemetryDynamic = () => {
                                     </p>
                                 </div>
 
-                                <FiArrowDownRight
-                                    size={20}
-                                    className="mx-auto rotate-[-45deg] text-slate-600 md:rotate-0"
-                                />
+                                <FiArrowDownRight size={20} className="mx-auto rotate-[-45deg] text-slate-600 md:rotate-0" />
 
                                 <div className="rounded-xl border border-purple-500/20 bg-purple-500/5 p-5 text-center">
                                     <FiServer
@@ -2215,10 +2167,7 @@ const UserNeuralTelemetryDynamic = () => {
                                     </p>
                                 </div>
 
-                                <FiArrowDownRight
-                                    size={20}
-                                    className="mx-auto rotate-[-45deg] text-slate-600 md:rotate-0"
-                                />
+                                <FiArrowDownRight size={20} className="mx-auto rotate-[-45deg] text-slate-600 md:rotate-0" />
 
                                 <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-5 text-center">
                                     <FiDatabase
@@ -2294,9 +2243,7 @@ const UserNeuralTelemetryDynamic = () => {
                         <div className="mt-2 flex items-center gap-2">
                             <span
                                 className={`h-2 w-2 rounded-full ${
-                                    isCollecting
-                                        ? "bg-emerald-400"
-                                        : "bg-amber-400"
+                                    isCollecting ? "bg-emerald-400" : "bg-amber-400"
                                 }`}
                             />
 
@@ -2319,15 +2266,8 @@ const UserNeuralTelemetryDynamic = () => {
             </div>
 
             {notification && (
-                <div
-                    role="status"
-                    aria-live="polite"
-                    className="fixed bottom-5 right-5 z-50 flex max-w-sm items-center gap-3 rounded-xl border border-slate-700 bg-[#111b2b] px-4 py-3 text-xs text-slate-200"
-                >
-                    <FiCheckCircle
-                        size={17}
-                        className="shrink-0 text-emerald-400"
-                    />
+                <div role="status" aria-live="polite" className="fixed bottom-5 right-5 z-50 flex max-w-sm items-center gap-3 rounded-xl border border-slate-700 bg-[#111b2b] px-4 py-3 text-xs text-slate-200">
+                    <FiCheckCircle size={17} className="shrink-0 text-emerald-400" />
 
                     <span>{notification}</span>
 
