@@ -18,6 +18,7 @@ import GlobalSearch from "./components/GlobalSearch";
 import Farewell from "./components/Farewell";
 import OpenGL from "./components/OpenGL";
 import Accounts from "./components/Accounts";
+import DarkMode from "./components/DarkMode";
 
 function App() {
   return (
@@ -26,6 +27,8 @@ function App() {
         <div className='pt-[4.75rem] lg:pt-[5-25.rem] overflow-hidden' >
 
             <Header />
+
+            <DarkMode />
 
             <GlobalSearch />
 

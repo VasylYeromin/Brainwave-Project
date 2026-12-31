@@ -35,6 +35,7 @@ import {
     FaDatabase,
     FaGlobe,
 } from "react-icons/fa";
+import DarkMode from "./DarkMode";
 
 const navigation = [
     {
@@ -401,6 +402,7 @@ const Header = () => {
                 <div className="flex min-h-[76px] items-center justify-between gap-5">
 
                     <a href="#dashboard" onClick={() => navigateTo("#dashboard")} aria-label="Brainwave home" className="group flex shrink-0 items-center gap-3">
+
                         <div className="relative flex h-11 w-11 items-center justify-center">
                             <div className="absolute inset-0 rounded-2xl bg-purple-500/25 blur-xl transition-all duration-500 group-hover:bg-cyan-400/35" />
 

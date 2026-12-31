@@ -89,3 +89,177 @@
 .-rotate-360 {
     @apply rotate-[-360deg]
 }
+
+
+/* =========================================
+   BRAINWAVE GLOBAL THEME SYSTEM
+========================================= */
+
+:root {
+    color-scheme: dark;
+
+    --app-bg: #080b13;
+    --surface-primary: #101522;
+    --surface-secondary: #151b2a;
+    --surface-tertiary: #1b2233;
+
+    --text-primary: #f8fafc;
+    --text-secondary: #94a3b8;
+    --text-muted: #64748b;
+
+    --border-color: rgba(255, 255, 255, 0.08);
+
+    --input-bg: #090d17;
+    --hover-bg: rgba(139, 92, 246, 0.08);
+
+    --accent-primary: #8b5cf6;
+    --accent-secondary: #22d3ee;
+}
+
+/* DARK THEME */
+
+html[data-theme="dark"],
+html[data-theme="dark"] body {
+    color-scheme: dark;
+    background-color: var(--app-bg);
+    color: var(--text-primary);
+}
+
+/* LIGHT THEME */
+
+html[data-theme="light"] {
+    color-scheme: light;
+
+    --app-bg: #f1f5f9;
+    --surface-primary: #ffffff;
+    --surface-secondary: #f8fafc;
+    --surface-tertiary: #e9eef5;
+
+    --text-primary: #172033;
+    --text-secondary: #475569;
+    --text-muted: #64748b;
+
+    --border-color: rgba(30, 41, 59, 0.12);
+
+    --input-bg: #ffffff;
+    --hover-bg: rgba(139, 92, 246, 0.08);
+}
+
+html[data-theme="light"],
+html[data-theme="light"] body {
+    background-color: var(--app-bg) !important;
+    color: var(--text-primary) !important;
+}
+
+/* PAGE BACKGROUNDS */
+
+html[data-theme="light"] body,
+html[data-theme="light"] #root,
+html[data-theme="light"] main {
+    background-color: var(--app-bg);
+    color: var(--text-primary);
+}
+
+/* DARK PANELS AND CARDS */
+
+html[data-theme="light"] [class*="bg-[#"],
+html[data-theme="light"] [class*="bg-black"],
+html[data-theme="light"] [class*="bg-slate-950"],
+html[data-theme="light"] [class*="bg-slate-900"] {
+    background-color: var(--surface-primary) !important;
+    background-image: none !important;
+}
+
+/* TRANSPARENT AND WHITE SURFACES */
+
+html[data-theme="light"] [class*="bg-white/"],
+html[data-theme="light"] [class*="bg-white/[0.0"] {
+    background-color: var(--surface-secondary) !important;
+}
+
+/* TEXT COLORS */
+
+html[data-theme="light"] [class*="text-white"],
+html[data-theme="light"] [class*="text-slate-100"],
+html[data-theme="light"] [class*="text-slate-200"] {
+    color: var(--text-primary) !important;
+}
+
+html[data-theme="light"] [class*="text-slate-300"],
+html[data-theme="light"] [class*="text-slate-400"] {
+    color: var(--text-secondary) !important;
+}
+
+html[data-theme="light"] [class*="text-slate-500"],
+html[data-theme="light"] [class*="text-slate-600"] {
+    color: var(--text-muted) !important;
+}
+
+/* BORDERS */
+
+html[data-theme="light"] [class*="border-white/"],
+html[data-theme="light"] [class*="border-slate-700"],
+html[data-theme="light"] [class*="border-slate-800"] {
+    border-color: var(--border-color) !important;
+}
+
+/* INPUTS */
+
+html[data-theme="light"] input:not([type="checkbox"]):not([type="radio"]),
+html[data-theme="light"] textarea,
+html[data-theme="light"] select {
+    background-color: var(--input-bg) !important;
+    color: var(--text-primary) !important;
+    border-color: var(--border-color) !important;
+}
+
+html[data-theme="light"] input::placeholder,
+html[data-theme="light"] textarea::placeholder {
+    color: #94a3b8 !important;
+}
+
+/* TABLES */
+
+html[data-theme="light"] table {
+    color: var(--text-primary);
+}
+
+html[data-theme="light"] th {
+    color: var(--text-secondary);
+}
+
+html[data-theme="light"] td {
+    color: var(--text-secondary);
+}
+
+html[data-theme="light"] tr:hover {
+    background-color: var(--hover-bg) !important;
+}
+
+/* DROPDOWN MENUS */
+
+html[data-theme="light"] option {
+    background-color: #ffffff;
+    color: #172033;
+}
+
+/* MODALS */
+
+html[data-theme="light"] [class*="bg-black/"] {
+    background-color: rgba(15, 23, 42, 0.55) !important;
+}
+
+/* SMOOTH THEME TRANSITION */
+
+html[data-theme] body,
+html[data-theme] #root,
+html[data-theme] main {
+    transition:
+            background-color 250ms ease,
+            color 250ms ease;
+}
+
+html[data-theme="light"] ::selection {
+    background: rgba(139, 92, 246, 0.22);
+    color: #312e81;
+}
